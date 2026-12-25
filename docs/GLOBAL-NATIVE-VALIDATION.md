@@ -1,16 +1,20 @@
-# Existing global native profile validation
+# Existing global native profile validation — 2.4.0
 
 The default native harness installs a disposable project runtime. Its 39-role
 result proves that project installation, not global profile discovery.
 
-After installing the exact reviewed 2.2 source and all ten optional packs globally,
+After installing this exact reviewed source revision and all ten optional packs globally,
 run from a canonical source checkout whose bytes match the shipped archive:
 
 ```powershell
+python -B tools/test_native_agents.py --diagnose
 python -B tools/test_native_agents.py --global-existing --all --include-packs --run --out C:/new-empty-evidence-directory
 ```
 
-`--run` authorizes account quota consumption. This mode installs nothing. It
+`--run` authorizes account quota consumption for a pilot followed by the campaign.
+For supported non-interactive clients an operator may append
+`--approvals-reviewer auto-review` explicitly. See [preflight](UPGRADE_240.md).
+This mode installs nothing. It
 checks `CODEX_HOME` (or the usual user `.codex`), enabled agents, exact version,
 ownership receipts, all 39 profile bytes and all shipped runtime source bytes.
 It rejects same-name Guardian profiles or agent configuration in project ancestor

@@ -1,4 +1,6 @@
-# Testes do Guardian 2.1.0
+# Testes do Guardian 2.4.0
+
+Consulte [os comandos e limites de cada ambiente](UPGRADE_240.md). Os resultados de versões anteriores abaixo são históricos.
 
 Execute `python -m unittest discover -s tests -v`, `python tools/guardian.py validate` e `python tools/guardian.py eval`. A suíte inclui instalador, preservação de configurações, ciclo de vida, proteção de caminhos, roteamento, relatório e empacotamento.
 

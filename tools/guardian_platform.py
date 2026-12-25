@@ -132,6 +132,23 @@ def create_plan(prompt: str, project: Path | None = None, mode: str = "build",
             if item is None:
                 raise PlatformError("Routing phases inconsistent with agent selection")
             scoped_obligations=[o for o in result['intent_analysis']['obligation_coverage'] if aid in o['selected_agents']]
+            requirements = {}
+            for obligation in scoped_obligations:
+                refs = obligation['evidence_required']
+                if not refs:
+                    continue
+                owners = {'task-' + owner.lower().replace(':', '-') for owner in obligation['selected_agents']}
+                local = []
+                for ref in refs:
+                    if ref.startswith('check:task-'):
+                        owner, _, check_index = ref[6:].rpartition(':')
+                        if owner not in owners or not check_index.isdecimal():
+                            raise PlatformError('Check must belong to a selected obligation owner')
+                        if owner != 'task-' + aid.lower().replace(':', '-'):
+                            continue
+                    local.append(ref)
+                # Retain independent acceptance even for a supporting owner.
+                requirements[obligation['id']] = local
             task_acceptance=next(p for p in workflows['phases'] if p['id']==stage)['criteria']
             task_acceptance=list(dict.fromkeys(task_acceptance+[criterion for o in scoped_obligations for criterion in o['acceptance']]))
             professional=professional_contracts[aid]
@@ -154,6 +171,7 @@ def create_plan(prompt: str, project: Path | None = None, mode: str = "build",
                 "scope": "to_be_assigned_by_primary",
                 "contract": default_contract(prompt, phase_criteria=task_acceptance),
                 "obligations": ['REQUEST-1']+[o['id'] for o in scoped_obligations],
+                **({"obligation_evidence": requirements} if requirements else {}),
                 "write_ownership": "unassigned",
                 "evidence_required": ["files_examined", "commands_and_results", "limitations"],
                 "specialist_checkpoints": professional['procedure']+professional['definition_of_done'],
@@ -254,6 +272,9 @@ def validate_plan(plan: dict, known: dict | None = None, root: Path = ROOT) -> d
     if not isinstance(plan.get("tasks"), list) or len(plan["tasks"]) != len(canonical["tasks"]):
         raise PlatformError("Task/gate set differs from recomputed routing")
     for item, expected in zip(plan["tasks"], canonical["tasks"]):
+        if (isinstance(item, dict) and "obligation_evidence" in expected
+                and item.get("obligation_evidence") != expected["obligation_evidence"]):
+            raise PlatformError("Missing or changed obligation evidence. Regenerate and revalidate the plan")
         if not isinstance(item, dict) or set(item) != set(expected):
             raise PlatformError("Unknown or missing task fields")
         for field in expected:

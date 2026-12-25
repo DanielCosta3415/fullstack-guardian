@@ -1,5 +1,5 @@
 {
-  "version": "2.0",
+  "version": "2.4.0",
   "cases": [
     {
       "id": "finance_race",
@@ -255,6 +255,20 @@
         "S01"
       ],
       "risk": "low"
-    }
+    },
+    {"id": "readiness_en", "prompt": "Production readiness", "must_include": ["G02", "S23"], "must_exclude": [], "risk": "medium"},
+    {"id": "readiness_pt", "prompt": "Prontidão para produção", "must_include": ["G02", "S23"], "must_exclude": [], "risk": "medium"},
+    {"id": "assessment_pt", "prompt": "Avaliar prontidão sem deploy", "must_include": ["G02", "S23"], "must_exclude": [], "risk": "medium"},
+    {"id": "assessment_en", "prompt": "Assess readiness without deployment", "must_include": ["G02", "S23"], "must_exclude": [], "risk": "medium"},
+    {"id": "pixel_pt", "prompt": "Corrigir um pixel do CSS sem deploy", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S14", "G01", "G02", "S23"], "risk": "low"},
+    {"id": "pixels_pt", "prompt": "Ajustar dois pixels da tela, não faça deploy", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S14", "G01", "G02", "S23"], "risk": "low"},
+    {"id": "pixel_en", "prompt": "Adjust a pixel in the layout without deployment", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S14", "G01", "G02", "S23"], "risk": "low"},
+    {"id": "pixels_en", "prompt": "Fix CSS by two pixels, do not deploy", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S14", "G01", "G02", "S23"], "risk": "low"},
+    {"id": "pix_pt", "prompt": "Corrigir o Pix sem deploy", "must_include": ["S08", "S10", "S11", "S14", "G01"], "must_exclude": ["G02"], "risk": "high"},
+    {"id": "pix_en", "prompt": "Fix Pix payments without deployment", "must_include": ["S08", "S10", "S11", "S14", "G01"], "must_exclude": ["G02"], "risk": "high"},
+    {"id": "click_pt", "prompt": "Corrigir evento de clique do botão sem fila", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S18", "G01"], "risk": "low"},
+    {"id": "click_en", "prompt": "Fix button click event without a queue", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S18", "G01"], "risk": "low"},
+    {"id": "duplicate_pt", "prompt": "Evento duplicado gera cobrança, não faça deploy", "must_include": ["S10", "S11", "S14", "G01"], "must_exclude": ["G02"], "risk": "high"},
+    {"id": "duplicate_en", "prompt": "Duplicate event caused a charge, do not deploy", "must_include": ["S10", "S11", "S14", "G01"], "must_exclude": ["G02"], "risk": "high"}
   ]
 }

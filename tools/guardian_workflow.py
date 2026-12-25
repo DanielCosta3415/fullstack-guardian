@@ -15,9 +15,11 @@ import threading
 
 try:
     from .guardian_policy import authorize_action
+    from .guardian_professional import required_references
     from .guardian_runtime import inventory, artifact_snapshot, terminate_tree
 except ImportError:
     from guardian_policy import authorize_action
+    from guardian_professional import required_references
     from guardian_runtime import inventory, artifact_snapshot, terminate_tree
 
 
@@ -84,6 +86,102 @@ def _persist(ex, home, record):
     return record
 
 
+def _acceptance_binding(state, workflow):
+    # seal covers run, canonical plan, checkout snapshots and producer streams.
+    return _digest({'revision': state['base_commit'], 'seal': workflow['seal'], 'checks': workflow['checks']})
+
+
+def _observed_artifacts(task, files):
+    """Observe bytes independently. This does not prove what a command measured."""
+    paths = set()
+    for declarations in task.get('obligation_evidence', {}).values():
+        try:
+            refs = required_references(declarations)
+        except ValueError:
+            # Prose can be planned and left explicitly unverified, never promoted.
+            continue
+        paths.update(ref[9:] for ref in refs if ref.startswith('artifact:'))
+    return {path: files[path] for path in sorted(paths) if path in files}
+
+
+def _acceptances(plan, state, workflow, content):
+    """Parse supervisor input, never a model-supplied acceptance."""
+    scoped = {t['id']: [] for t in plan['tasks'] if t.get('obligation_evidence')}
+    if not scoped:
+        return {}
+
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise WorkflowError('Duplicate acceptance field')
+        return result
+
+    try:
+        document = json.loads(content, object_pairs_hook=unique)
+    except (ValueError, RecursionError) as exc:
+        raise WorkflowError('Obligation evidence requires a JSON acceptance record') from exc
+    binding = _acceptance_binding(state, workflow)
+    if (not isinstance(document, dict) or set(document) != {'binding', 'acceptances'}
+            or document['binding'] != binding or workflow.get('acceptance_binding') != binding):
+        raise WorkflowError('Acceptance does not match this revision, run, artifacts and checks')
+    entries = document['acceptances']
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 2048:
+        raise WorkflowError('Expected explicit obligation acceptances')
+    for entry in entries:
+        if (not isinstance(entry, dict) or set(entry) != {'task_id', 'obligations', 'checks'}
+                or not isinstance(entry['task_id'], str) or entry['task_id'] not in scoped):
+            raise WorkflowError('Unexpected acceptance task or fields')
+        for field in ('obligations', 'checks'):
+            values = entry[field]
+            if (not isinstance(values, list) or not values or any(not isinstance(v, str) for v in values)
+                    or len(values) != len(set(values))):
+                raise WorkflowError('Expected unique nonempty acceptance ' + field)
+        scoped[entry['task_id']].append(entry)
+    return scoped
+
+
+def promotion_coverage(task, output, observed_checks, accepted, reviewer):
+    """Pure decision over validated results and independently corroborated inputs.
+
+    Return missing obligations. Each receipt covers only its own checks and
+    obligations. No evidence can migrate across tasks or partial acceptances.
+    """
+    expected = set(task['obligations'])
+    handoff = output['handoff']
+    offered = {o['id']: set(o['evidence']) for o in output['obligations']
+               if o['status'] == 'produced' and o['id'] in handoff['obligations']}
+    if handoff['status'] != 'pending_consumer_acceptance':
+        return sorted(expected)
+    requirements = task.get('obligation_evidence')
+    if not requirements:
+        return sorted(expected - offered.keys())
+    if reviewer != handoff['to'] or reviewer in (task['agent_id'], task['agent_type']):
+        raise WorkflowError('Designated distinct handoff consumer must review the evidence')
+    linked = {c['id']: set(c['evidence']) for c in output['checks']
+              if c['id'] in observed_checks and c['status'] == 'passed'
+              and observed_checks[c['id']]['exit_code'] == 0}
+    artifacts = {a['path']: a['sha256'] for a in output['artifacts']}
+    delivered = {'artifact:' + path for path in handoff['artifacts']}
+    covered = set()
+    for entry in accepted:
+        checks = set(entry['checks'])
+        obligations = set(entry['obligations'])
+        if (entry['task_id'] != task['id'] or not checks <= linked.keys()
+                or not obligations <= offered.keys() or obligations & covered):
+            raise WorkflowError('Acceptance exceeds or duplicates observed handoff coverage')
+        proof = {'check:' + cid for cid in checks}
+        for cid in checks:
+            observations = observed_checks[cid].get('artifact_sha256', {})
+            proof.update(ref for ref in linked[cid] & delivered
+                         if observations.get(ref[9:]) == artifacts[ref[9:]])
+        for oid in obligations:
+            required = required_references(requirements.get(oid, []))
+            if not required <= (proof & offered[oid]):
+                raise WorkflowError('Required evidence lacks observed check and handoff for ' + oid)
+        covered.update(obligations)
+    return sorted(expected - covered)
+
+
 def _professional_evidence(ex, home, state, plan, workflow):
     """Corroborate specialist output against the actual stream, files and checks.
 
@@ -91,6 +189,15 @@ def _professional_evidence(ex, home, state, plan, workflow):
     The producer cannot waive an obligation or accept its own handoff.
     """
     seals = {}
+    review = workflow['review']
+    content = ex.safe(home / review['path']).read_bytes()
+    if hashlib.sha256(content).hexdigest() != review['sha256']:
+        raise WorkflowError('Independent review evidence changed/missing')
+    accepted = _acceptances(plan, state, workflow, content)
+    declared = {o['id'] for o in plan['intent_analysis']['obligation_coverage'] if o['evidence_required']}
+    assigned = {oid for task in plan['tasks'] for oid in task.get('obligation_evidence', {})}
+    if assigned != declared:
+        raise WorkflowError('Unassigned evidence obligation. Revalidate the plan')
     for task in plan['tasks']:
         ident = task['id']; produced = state['tasks'][ident]
         log = ex.safe(home/'events'/(ident+'-attempt-'+str(produced['attempts'])+'.jsonl'))
@@ -101,8 +208,6 @@ def _professional_evidence(ex, home, state, plan, workflow):
         if (hashlib.sha256(path.read_bytes()).hexdigest() != produced.get('professional_output_sha256')
                 or json.loads(path.read_text(encoding='utf8')) != output):
             raise WorkflowError('Professional result differs from produced CLI evidence')
-        if any(x['status'] != 'produced' for x in output['obligations']) or output['handoff']['status'] != 'pending_consumer_acceptance':
-            raise WorkflowError('Professional obligations/handoff remain blocked or not verified')
         if any(r['severity'] in ('high', 'critical') for r in output['residual_risks']):
             raise WorkflowError('New material professional risk requires re-planning and review')
         cwd = ex.safe(Path(produced['worktree']))
@@ -112,11 +217,19 @@ def _professional_evidence(ex, home, state, plan, workflow):
                 raise WorkflowError('Professional artifact changed or missing')
         approved = {ident+':'+str(i): argv for i, argv in enumerate(task['contract']['checks'])}
         actual = {ident+':'+str(i): c for i, c in enumerate(c for c in workflow['checks'] if c['task_id'] == ident)}
+        if task.get('obligation_evidence'):
+            observed = _observed_artifacts(task, current)
+            if any(check.get('artifact_sha256') != observed for check in actual.values()):
+                raise WorkflowError('Supervisor artifact observations changed/missing')
         for claim in output['checks']:
             cid = claim['id']
             if (cid not in approved or claim['argv'] != approved[cid] or ex.safe(cwd / claim['cwd']) != cwd
-                    or cid not in actual or claim['status'] != 'passed' or claim['exit_code'] != actual[cid]['exit_code']):
+                    or cid not in actual or claim['status'] != 'passed' or claim['exit_code'] != actual[cid]['exit_code']
+                    or actual[cid]['exit_code'] != 0 or actual[cid]['argv_sha256'] != _digest(approved[cid])):
                 raise WorkflowError('Professional check claim lacks matching supervisor observation')
+        missing = promotion_coverage(task, output, actual, accepted.get(ident, []), review['reviewer'])
+        if missing:
+            raise WorkflowError('Incomplete accepted handoff for ' + ident + ': ' + ', '.join(missing))
         seals[ident] = hashlib.sha256(path.read_bytes()).hexdigest()
     return seals
 
@@ -138,18 +251,27 @@ def inspect(home):
         raise WorkflowError('Workflow checkpoint not corroborated by local supervisor journal')
     expected=[(t['id'], index, _digest(argv)) for t in plan['tasks'] for index,argv in enumerate(t['contract']['checks'])]
     checks=record.get('checks', [])
+    if not isinstance(checks, list) or len(checks) > len(expected):
+        raise WorkflowError('Unexpected check evidence')
     if record['state'] in ('checked','reviewed','verified','integrated') and (not expected or len(checks)!=len(expected)):
         raise WorkflowError('Incomplete check evidence')
-    for check, (ident,index,argv_sha) in zip(checks,expected):
-        if (check.get('task_id')!=ident or check.get('argv_sha256')!=argv_sha or check.get('exit_code')!=0
+    for position, (check, (ident,index,argv_sha)) in enumerate(zip(checks,expected)):
+        if (not isinstance(check, dict) or check.get('task_id')!=ident or check.get('argv_sha256')!=argv_sha
+            or type(check.get('exit_code')) is not int
             or check.get('log')!='checks/'+ident+'-'+str(index)+'.log'):
             raise WorkflowError('Check identity/result does not match approved contract')
         path = ex.safe(home / check['log'])
-        if home not in path.parents or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != check['output_sha256']:
+        if home not in path.parents or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != check.get('output_sha256'):
             raise WorkflowError('Supervisor check evidence changed/missing')
+        if check['exit_code'] != 0:
+            if record['state'] != 'blocked' or position != len(checks) - 1:
+                raise WorkflowError('Failed check cannot precede further checks or promotion')
+            # Older blocked records did not persist a reason. Derive it only
+            # after verifying the journal and matching the original log.
+            record.setdefault('blocked_reason', _check_failure(ident, index, check['exit_code']))
     if record['state'] in ('reviewed','verified','integrated'):
         review=record.get('review',{}); path=ex.safe(home/review.get('path',''))
-        if (not review.get('producer') or not review.get('reviewer') or review['producer']==review['reviewer']
+        if (not _distinct_identities(review.get('producer'), review.get('reviewer'))
             or home not in path.parents or not path.is_file()
             or hashlib.sha256(path.read_bytes()).hexdigest()!=review.get('sha256')):
             raise WorkflowError('Independent review evidence changed/missing')
@@ -210,6 +332,10 @@ def _run(argv, cwd, log, timeout, max_bytes):
             if not reader.is_alive(): proc.stdout.close()
 
 
+def _check_failure(ident, index, code):
+    return f'Check failed for {ident}:{index} with exit code {code}. Fresh production required'
+
+
 def check(home, *, approved_checks, grant, timeout=120, max_output_bytes=65536):
     """Execute explicitly selected checks; listing a contract check grants nothing.
 
@@ -249,18 +375,30 @@ def check(home, *, approved_checks, grant, timeout=120, max_output_bytes=65536):
                 code = _run(argv,cwd,log,timeout,max_output_bytes)
                 record['checks'].append({'task_id':ident,'argv_sha256':_digest(argv),'exit_code':code,
                     'log':relative,'output_sha256':hashlib.sha256(log.read_bytes()).hexdigest()})
-                if code != 0 or artifact_snapshot(cwd) != before:
-                    raise WorkflowError('Check failed or changed checkout; fresh production required')
+                if task.get('obligation_evidence'):
+                    record['checks'][-1]['artifact_sha256'] = _observed_artifacts(task, before['files'])
+                if code != 0:
+                    raise WorkflowError(_check_failure(ident, index, code))
+                if artifact_snapshot(cwd) != before:
+                    raise WorkflowError('Check changed checkout. Fresh production required')
         _context(home)
         record['state']='checked'
+        if any(task.get('obligation_evidence') for task in plan['tasks']):
+            record['acceptance_binding'] = _acceptance_binding(state, record)
         return _persist(ex,home,record)
-    except BaseException:
+    except BaseException as exc:
         if record is not None and record['state']=='checking':
             record['state']='blocked'
+            record['blocked_reason'] = str(exc) if isinstance(exc, WorkflowError) else type(exc).__name__
             _persist(ex,home,record)
         raise
     finally:
         lock.unlink(missing_ok=True)
+
+
+def _distinct_identities(producer, reviewer):
+    return (all(isinstance(x, str) and x.strip() and len(x) <= 100 for x in (producer, reviewer))
+            and producer.strip().casefold() != reviewer.strip().casefold())
 
 
 def review(home, *, reviewer, producer, evidence, grant):
@@ -268,10 +406,10 @@ def review(home, *, reviewer, producer, evidence, grant):
 
     Identity is operator supplied, not an authenticated identity provider.
     """
-    ex, home, state, _, seal = _context(home)
+    ex, home, state, plan, seal = _context(home)
     if not authorize_action('review',state['project'],home,grant)['allowed']:
         raise WorkflowError('Independent review requires a scoped trusted review grant')
-    if any(not isinstance(x,str) or not x.strip() or len(x)>100 for x in (reviewer,producer)) or reviewer==producer:
+    if not _distinct_identities(producer, reviewer):
         raise WorkflowError('Distinct explicit producer and reviewer identities required')
     evidence=ex.safe(Path(evidence))
     if home not in evidence.parents or not evidence.is_file() or not 1<=evidence.stat().st_size<=1048576:
@@ -280,8 +418,15 @@ def review(home, *, reviewer, producer, evidence, grant):
     try:
         record=inspect(home)
         if record['state']!='checked': raise WorkflowError('Independent review requires successful checked state')
+        content = evidence.read_bytes()
+        receipts = _acceptances(plan, state, record, content)
+        for task in plan['tasks']:
+            if task['id'] in receipts:
+                ids = [oid for entry in receipts[task['id']] for oid in entry['obligations']]
+                if sorted(ids) != sorted(task['obligations']):
+                    raise WorkflowError('Incomplete or duplicate acceptance for ' + task['id'])
         record.update(state='reviewed',review={'reviewer':reviewer,'producer':producer,
-            'path':evidence.relative_to(home).as_posix(),'sha256':hashlib.sha256(evidence.read_bytes()).hexdigest(),
+            'path':evidence.relative_to(home).as_posix(),'sha256':hashlib.sha256(content).hexdigest(),
             'identity_authenticated':False})
         return _persist(ex,home,record)
     finally: lock.unlink(missing_ok=True)
@@ -333,7 +478,12 @@ def main():
     checks.add_argument('--authorize-checks',action='store_true',help='Explicit consent to these host executable argv checks under inherited permissions; no sandbox implied')
     checks.add_argument('--timeout',type=int,default=120)
     reviewed=sub.add_parser('review'); reviewed.add_argument('--reviewer',required=True)
-    reviewed.add_argument('--producer',required=True); reviewed.add_argument('--evidence',type=Path,required=True)
+    reviewed.add_argument('--producer',required=True)
+    reviewed.add_argument('--evidence', type=Path, required=True, help=(
+        'Review file inside this run. For tasks with obligation_evidence, submit JSON '
+        '{"binding":"<acceptance_binding from check>","acceptances":'
+        '[{"task_id":"task-s19","obligations":["REQUEST-1","latencia"],"checks":["task-s19:0"]}]}. '
+        'Use the designated handoff consumer as reviewer. Include all partial acceptances in one file.'))
     reviewed.add_argument('--authorize-review',action='store_true')
     sub.add_parser('inspect'); sub.add_parser('verify')
     args=parser.parse_args()

@@ -5,7 +5,9 @@
 param(
     [switch]$RunNative,
     [string]$Out,
-    [switch]$IncludePacks
+    [switch]$IncludePacks,
+    [switch]$AutomaticReview,
+    [switch]$GlobalExisting
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -21,6 +23,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Configuration security lint failed' }
     $guardianPreviewArguments = @('--all')
     if ($IncludePacks) { $guardianPreviewArguments += '--include-packs' }
+    if ($GlobalExisting) {
+        if (-not $IncludePacks) { throw '-GlobalExisting requires -IncludePacks.' }
+        $guardianPreviewArguments += '--global-existing'
+    }
     & $pythonExecutable @arguments tools/test_native_agents.py @guardianPreviewArguments
     if ($LASTEXITCODE -ne 0) { throw 'Native test preview failed' }
     if (-not $RunNative) {
@@ -37,9 +43,9 @@ try {
         throw 'Output path must be new or empty.'
     }
     Write-Output 'The following explicitly authorized command consumes Codex account quota:'
-    Write-Output 'python tools/test_native_agents.py --run --all --out <new path>'
-    $guardianNativeArguments = @('--run', '--all', '--out', $outputPath)
-    if ($IncludePacks) { $guardianNativeArguments += '--include-packs' }
+    $guardianNativeArguments = $guardianPreviewArguments + @('--run', '--out', $outputPath)
+    if ($AutomaticReview) { $guardianNativeArguments += @('--approvals-reviewer','auto-review') }
+    Write-Output ('python tools/test_native_agents.py ' + ($guardianNativeArguments -join ' '))
     & $pythonExecutable @arguments tools/test_native_agents.py @guardianNativeArguments
     if ($LASTEXITCODE -ne 0) { throw 'Native validation failed or some agent types were not verified.' }
     Write-Output 'Native smoke completed. Independently inspect result files before claiming operational readiness.'

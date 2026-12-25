@@ -1,7 +1,10 @@
-# Fullstack Guardian — platform engineering status and release gates
+# Historical platform roadmap · 2.2.0-dev.1
+
+Archived snapshot of the platform foundation. For the current source, see
+[VERSION](../VERSION) and the [migration guide](UPGRADE_240.md).
 
 **Development preview:** `2.2.0-dev.1` on `feat/guardian-platform-foundation`.  
-**Stable branch:** `main` remains at `2.1.0`.  
+**Stable branch at the time:** `main` was at `2.1.0`.
 **Status:** engineering preview with required CI, not a certified production release.
 
 ## Features implemented in the PR

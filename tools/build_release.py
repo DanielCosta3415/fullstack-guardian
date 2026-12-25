@@ -32,7 +32,7 @@ def source_files(root=ROOT):
             result.append(p)
     return sorted(result, key=lambda p: p.relative_to(root).as_posix())
 
-def build(destination, root=ROOT):
+def source_manifest(root=ROOT):
     version = (root / 'VERSION').read_text(encoding='utf8').strip()
     import re
     if not re.fullmatch(r'\d+\.\d+\.\d+(?:-(?:dev|rc)\.\d+)?', version):
@@ -45,18 +45,27 @@ def build(destination, root=ROOT):
     paths = {p.relative_to(root).as_posix() for p in files}
     for required in ('install.py', 'plugin.json', 'skills/setup/SKILL.md', '.agents/plugins/marketplace.json'):
         if required not in paths:raise ValueError('Incomplete release: ' + required)
+    manifest = {'version':version,'algorithm':'SHA-256','files':[{'path':p.relative_to(root).as_posix(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in files]}
+    return manifest
+
+def build(destination, root=ROOT):
+    manifest = source_manifest(root)
+    version = manifest['version']
+    files = [root / row['path'] for row in manifest['files']]
     destination = Path(destination).resolve()
     destination.mkdir(parents=True, exist_ok=True)
     archive = destination / f'fullstack-guardian-{version}.zip'
-    manifest = {'version':version,'algorithm':'SHA-256','files':[{'path':p.relative_to(root).as_posix(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in files]}
     manifest_bytes = (json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode('utf8')
     prefix = f'fullstack-guardian-{version}/'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-        for p in files:
+        for p, row in zip(files, manifest['files']):
+            content = p.read_bytes()
+            if hashlib.sha256(content).hexdigest() != row['sha256']:
+                raise ValueError('Source changed during packaging: ' + row['path'])
             info = zipfile.ZipInfo(prefix+p.relative_to(root).as_posix(),(2026,1,1,0,0,0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = (0o100755 if p.name=='install.sh' else 0o100644) << 16
-            z.writestr(info,p.read_bytes())
+            z.writestr(info,content)
         info=zipfile.ZipInfo(prefix+'MANIFEST.sha256.json',(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
         z.writestr(info,manifest_bytes)
     (destination/'MANIFEST.sha256.json').write_bytes(manifest_bytes)

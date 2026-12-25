@@ -12,6 +12,7 @@ except ImportError:
     except ImportError:
         from guardian_intent import DOMAINS, RISK, interpret_candidates
 ROOT=Path(__file__).resolve().parent.parent
+SCAN_LIMIT = 8000
 IGNORE={'.git','node_modules','bin','obj','dist','build','.next','.venv','venv','__pycache__','.terraform','coverage','target','.gradle','.idea','.vs','.guardian'}
 
 def load(s):return json.loads((ROOT/'core'/s).read_text(encoding='utf-8'))
@@ -28,15 +29,15 @@ def inspect_project(path):
     for base,dirs,files in os.walk(root,followlinks=False):
         dirs[:]=[d for d in sorted(dirs) if d not in IGNORE and d != '.guardian-state' and not is_link_or_reparse(Path(base)/d)]
         for file in sorted(files):
-            if len(names)>=8000:truncated=True;break
             p=Path(base)/file
             if is_link_or_reparse(p) or re.search(r'(^\.env|secret|credential|private.?key|\.pem$|\.pfx$|\.key$)',file,re.I):continue
-            names.append(norm(p.relative_to(root).as_posix()))
+            if len(names)>=SCAN_LIMIT:truncated=True;break
+            names.append(p.relative_to(root).as_posix())
         if truncated:break
     # Repository responsibilities are distinct from product-stack evidence.
     # A .NET fixture used to test a Python scanner is not a .NET product.
     def responsibility(name):
-        parts=name.split('/')
+        parts=name.lower().split('/')
         if parts[0]=='work':return 'generated'
         if any(p in ('fixtures','fixture','testdata','__fixtures__') or p.endswith('-fixtures') for p in parts[:-1]):return 'fixtures'
         if any(p in ('examples','example','samples','sample','demos','demo') for p in parts[:-1]):return 'examples'
@@ -44,45 +45,67 @@ def inspect_project(path):
         if any(p in ('tests','test','__tests__','specs') for p in parts[:-1]) or parts[-1].startswith('test_') or re.search(r'\.(?:test|spec)\.[^.]+$',parts[-1]):return 'tests'
         if parts[0] in ('docs','documentation'):return 'documentation'
         return 'product'
-    categories=Counter(responsibility(n) for n in names)
-    product=[n for n in names if responsibility(n)=='product']
-    files={n.rsplit('/',1)[-1] for n in product}
-    def has(*tokens):return any(any(token in n for token in tokens) for n in product)
-    def exact(*tokens):return any(t in files for t in tokens)
-    candidates=[
-     (has('.csproj','.sln') or exact('global.json'),'.NET / C#','backend'),
-     (exact('package.json','pnpm-lock.yaml','yarn.lock'),'Node.js ecosystem','frontend'),
-     (has('.tsx','.jsx') or exact('vite.config.ts','next.config.js'),'JSX/React compatible','frontend'),
-     (has('.razor','.cshtml'),'Razor / ASP.NET UI','frontend'),
-     (exact('angular.json'),'Angular','frontend'),(has('.vue'),'Vue','frontend'),
-     (exact('pyproject.toml','requirements.txt') or any(n.endswith('.py') for n in product),'Python','backend'),
-     (exact('pom.xml','build.gradle'),'JVM','backend'),(exact('go.mod'),'Go','backend'),
-     (exact('docker-compose.yml','compose.yaml','compose.yml'),'Container compose','container'),
-     (exact('dockerfile') or has('/dockerfile'),'Docker','container'),
-     (has('.tf','terraform/'),'Terraform','cloud'),
-     (has('.github/workflows/','.gitlab-ci.yml','jenkinsfile'),'CI/CD','ci'),
-     (has('openapi','swagger'),'API contracts','api'),
-     (has('migration','migrations','postgres','mongo','sqlite','dbcontext'),'Data markers','data'),
-     (has('k8s/','kubernetes/','helm/','chart.yaml','rabbitmq','kafka','servicebus'),'Distributed markers','distributed'),
-     (bool(categories['tests'] or categories['fixtures']),'Test artifacts','tests')]
-    tech=[lab for yes,lab,tag in candidates if yes]
-    tags={tag for yes,lab,tag in candidates if yes}
+    categories=Counter()
+    evidence={}
+    tags=set()
+    for name in names:
+        kind=responsibility(name)
+        categories[kind]+=1
+        if kind in ('tests','fixtures'):
+            evidence.setdefault('Test artifacts',[]).append(name)
+            tags.add('tests')
+        if kind!='product':continue
+        path=name.lower()
+        file=path.rsplit('/',1)[-1]
+        for label,tag,exact,suffixes in STACK_MARKERS:
+            if file in exact or file.endswith(suffixes):
+                evidence.setdefault(label,[]).append(name)
+                tags.add(tag)
+        for label,tag,pattern in PATH_MARKERS:
+            if pattern.fullmatch(path):
+                evidence.setdefault(label,[]).append(name)
+                tags.add(tag)
+    tech=list(evidence)
     score=int('api' in tags)+int('data' in tags)+2*int('distributed' in tags)+int('cloud' in tags)+int({'backend','frontend'}<=tags)+int(len({'ci','cloud','container','distributed'}&tags)>=3)
     level='simple' if score<=1 else 'intermediate' if score<=4 else 'robust'
     return {'project':str(root),'files_scanned':len(names),'truncated':truncated,'technologies':tech,'tags':sorted(tags),
         'architecture_as_is_heuristic':{'level':level,'score':score,'confidence':'low','warning':'Inferência por nomes de arquivos, não é uma auditoria real.',
             'inventory_responsibilities':{key:categories[key] for key in ('product','tests','fixtures','examples','generated','documentation')},
+            'technology_evidence':evidence,'scan_limit':SCAN_LIMIT,
             'stack_signal_scope':'product filenames only; tests, fixtures, examples, generated and documentation excluded',
-            'excluded_stack_signals':sorted({Path(n).suffix for n in names if responsibility(n)!='product' and Path(n).suffix in ('.py','.csproj','.sln','.tsx','.jsx','.vue','.razor','.tf')})},
+            'excluded_stack_signals':sorted({Path(n).suffix.lower() for n in names if responsibility(n)!='product' and Path(n).suffix.lower() in ('.py','.csproj','.sln','.tsx','.jsx','.vue','.razor','.tf')})},
         'criticality':'unknown','architecture_to_be':'requires requirements and runtime evidence',
         'unknowns':['demanda/carga','impacto de falhas','RTO/RPO/SLO','regulação','ambiente real','ameaças','orçamento e equipe']}
+
+# Exact basenames or terminal extensions only. Keep original relative paths
+# for review, never read repository payloads to infer a technology.
+STACK_MARKERS = (
+    ('.NET / C#','backend',{'global.json'},('.csproj','.sln')),
+    ('Node.js ecosystem','frontend',{'package.json','pnpm-lock.yaml','yarn.lock'},()),
+    ('JSX/React compatible','frontend',{'vite.config.ts','next.config.js'},('.tsx','.jsx')),
+    ('Razor / ASP.NET UI','frontend',set(),('.razor','.cshtml')),
+    ('Angular','frontend',{'angular.json'},()),
+    ('Vue','frontend',set(),('.vue',)),
+    ('Python','backend',{'pyproject.toml','requirements.txt'},('.py',)),
+    ('JVM','backend',{'pom.xml','build.gradle'},()),
+    ('Go','backend',{'go.mod'},()),
+    ('Container compose','container',{'docker-compose.yml','compose.yaml','compose.yml'},()),
+    ('Docker','container',{'dockerfile'},()),
+    ('Terraform','cloud',set(),('.tf',)),
+)
+PATH_MARKERS = (
+    ('CI/CD','ci',re.compile(r'(?:.*/)?(?:\.github/workflows/[^/]+\.ya?ml|\.gitlab-ci\.yml|jenkinsfile)')),
+    ('API contracts','api',re.compile(r'(?:.*/)?(?:openapi|swagger)\.(?:ya?ml|json)')),
+    ('Data markers','data',re.compile(r'(?:.*/)?(?:[^/]+\.sql(?:ite)?|[^/]*dbcontext\.cs|migrations?/[^/]+\.(?:cs|py|js|ts))')),
+    ('Distributed markers','distributed',re.compile(r'(?:.*/)?(?:chart\.yaml|(?:k8s|kubernetes|helm)/.+\.ya?ml|(?:rabbitmq|kafka|servicebus)\.(?:ya?ml|json|conf))')),
+)
 
 TRIGGERS={
 'finance':'pagamento|transferencia|pix|saldo|faturamento|cobranca|cartao|financial|payment|bank|dinheiro|account balance|money transfer|invoice|billing|charge|transaction',
 'security':'seguranca|security|vulnerab|autentic|autoriz|oauth|oidc|jwt|token|segredo|secrets|privacidade|lgpd|xss|csrf|authentication|authorization|privacy|ssrf',
 'data':'dados|database|banco de dados|sql|mongo|migration|migracao|transacao|integridade|persistencia|transaction|integrity|persistence',
 'concurrency':'concorrencia|simultane|race condition|idempoten|fila|event|queue|retry|duplicad|concurren|duplicate|retries',
-'release':'deploy|implant|producao|release|go live|rollout',
+'release':'deploy|implant|producao|production|release|go live|rollout',
 'destructive':'apagar|excluir|deletar|drop table|wipe|destruir|rotacionar senha|delete|truncate',
 'frontend':'frontend|front-end|interface|pagina|tela|formulario|react|vue|angular|css|html|layout|ux|acessibil|wcag',
 'backend':'backend|back-end|api|endpoint|controller|servico|service|microservico|.net|asp.net|c#',
@@ -95,16 +118,38 @@ SKILLS={'audit':'fullstack-audit','release':'production-readiness','security':'s
 def _triggered(pattern,text):
     # Prefixes still permit Portuguese inflections, but embedded substrings
     # such as reproducao/production do not create a release obligation.
-    return any(re.search(r'(?<!\w)'+re.escape(token),text) for token in pattern.split('|'))
+    return any(re.search(r'(?<!\w)'+re.escape(token)+(r'\b' if token=='pix' else ''),text) for token in pattern.split('|'))
 
-def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,available_roles=None,intent_contract=None):
+READINESS = re.compile(
+    r'\b(?:production[ -]readiness|readiness for production|prontidao (?:para|de) (?:a )?producao|'
+    r'(?:avaliar|verificar|revisar|assess|review|check) (?:a )?(?:prontidao|readiness))\b')
+RELEASE_EXCLUSION = re.compile(
+    r"\b(?:no|without|sem|do not|don['’]?t|nao(?: faca| fazer| realizar)?)\s+"
+    r"(?:(?:o|a|any)\s+)?(?:release|deploy(?:ment|ing)?|implant\w*|production|producao)"
+    r"(?:\s+(?:or|and|e|ou|nem)\s+(?:release|deploy(?:ment)?|production|producao))?"
+    r"(?:\s+(?:to|em|para)\s+(?:production|producao))?(?:\s+actions)?\b")
+CLICK_EVENT = re.compile(r'\b(?:eventos?\s+(?:de\s+)?cliques?|click\s+events?|events?\s+(?:on\s+)?click)\b')
+
+def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,available_roles=None,intent_contract=None,
+          *,codex_home=None,capabilities=None):
     if not prompt.strip():raise ValueError('Prompt vazio')
     text=norm(prompt);hit={k:_triggered(v,text) for k,v in TRIGGERS.items()}
     # Remove narrowly scoped explicit exclusions from release candidate selection.
     # Destructive/security/financial risk is deliberately never suppressed by this.
-    release_text=re.sub(r'\b(?:no|without|sem)\s+(?:release|deploy(?:ment)?|production|producao)(?:\s+(?:or|e|ou)\s+(?:release|deploy(?:ment)?|production|producao))?(?:\s+actions)?','',text)
-    release_text=re.sub(r'\b(?:do not|dont|nao)\s+(?:deploy|implant\w*)\b','',release_text)
-    hit['release']=_triggered(TRIGGERS['release'],release_text)
+    assessment_text=re.sub(
+        r"\b(?:nao|sem|do not|don['’]?t|without|no)\s+"
+        r"(?:(?:avali\w*|verific\w*|revis\w*|assess\w*|review\w*|check\w*)\s+)?"
+        r"(?:(?:a|the)\s+)?(?:production[ -]readiness|readiness(?: for production)?|"
+        r"prontidao(?: (?:para|de) (?:a )?producao)?)\b",' ',text)
+    release_text=RELEASE_EXCLUSION.sub(' ',assessment_text)
+    readiness=bool(READINESS.search(assessment_text))
+    hit['release']=readiness or _triggered(TRIGGERS['release'],release_text)
+    hit['audit'] |= readiness
+    event_text=text
+    if CLICK_EVENT.search(text):
+        hit['frontend']=True
+        event_text=re.sub(r'\b(?:sem|without|no)\s+(?:a\s+)?(?:filas?|queues?)\b',' ',CLICK_EVENT.sub(' ',text))
+        hit['concurrency']=_triggered(TRIGGERS['concurrency'],event_text)
     mode=('AUDIT' if hit['audit'] else 'BUILD') if mode=='auto' else mode.upper()
     if mode not in ('AUDIT','BUILD','REMEDIATE','EXPLORE'):raise ValueError('Modo inválido')
     critical=hit['destructive'] and (hit['release'] or hit['finance'])
@@ -132,7 +177,8 @@ def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,av
     matches=[]
     for a in reg['agents']:
         if a['id'] in ('A00','G01','G02'):continue
-        n=sum(norm(k) in text for k in a['keywords'] if len(norm(k))>2)
+        keyword_text={'S10':event_text,'S23':release_text}.get(a['id'],text)
+        n=sum(norm(k) in keyword_text for k in a['keywords'] if len(norm(k))>2)
         if n>=2:matches.append((n,a['id']))
     for _,id in sorted(matches,key=lambda it:(-it[0],it[1]))[:3]:add(id,'Especialidade fortemente relacionada ao pedido')
     tags=set(inventory.get('tags',[])) if inventory else set()
@@ -165,6 +211,21 @@ def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,av
     for gate_id in matrix.get(stage,[]):add(gate_id,'Gate obrigatório da etapa '+str(stage))
     # Discovery is investigation, never implicit implementation. Optional packs
     # only join with registry state AND the caller's actual native role inventory.
+    if codex_home is not None or capabilities is not None:
+        if eligible_profiles is not None:raise ValueError('Cannot combine pack observations with supplied profiles')
+        try:
+            from .guardian_catalog import eligible_pack_profiles
+        except ImportError:
+            try:from tools.guardian_catalog import eligible_pack_profiles
+            except ImportError:from guardian_catalog import eligible_pack_profiles
+        eligibility=eligible_pack_profiles(ROOT,codex_home,available_roles,capabilities)
+        eligible_profiles=eligibility['profiles']
+    availability={
+        'mode':'catalog_only',
+        'native_verified':False,
+        'notice':'Catalog candidates do not establish availability. Optional suggestions require managed installation, enabled configuration, matching client observations and current declared roles. Confirm all roles in the live session.',
+        'plan_command':'python tools/guardian_platform.py plan --prompt "<summary>" --codex-home "<home>" --roles-file roles.json --capabilities capabilities.json',
+    }
     excluded_profiles=[]
     pack_entries={}
     for profile in eligible_profiles or []:
@@ -177,9 +238,10 @@ def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,av
         if not isinstance(keywords,list) or any(not isinstance(k,str) for k in keywords):raise ValueError('Invalid specialist keywords')
         if not isinstance(pid,str) or pid in entries or name in {e['name'] for e in entries.values()}:
             raise ValueError('Optional identity collision')
-        if any(norm(k) in text for k in keywords if len(k)>2):
+        availability['mode']='eligible_candidates'
+        if any(norm(k) in text for k in keywords if len(k)>2 or norm(k)=='c#'):
             pack_entries[pid]={'name':name}
-            add(pid,'Optional pack installed, enabled, compatible and available in caller native role inventory')
+            add(pid,'Optional pack candidate matches caller-declared roles and eligibility inputs. Native availability requires confirmation.')
     entries.update(pack_entries)
     if pack_entries:
         # A proven relevant optional role replaces only the generic uncertainty
@@ -187,8 +249,13 @@ def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,av
         for aid in list(selected):
             if aid not in pack_entries and all(reason.startswith('Triagem inicial') for reason in selected[aid]):
                 del selected[aid]
+    triage_required=False
     if mode=='EXPLORE':
         selected={k:v for k,v in selected.items() if k not in ('S18','S17') or risk in ('high','critical')}
+        if not set(selected)-{'G01','G02'}:
+            lead=next((aid for aid in phase['responsible'] if aid not in ('G01','G02')), 'S02') if stage else 'S02'
+            add(lead,'Read-only triage: exploration filters removed all workers. Clarify the obligation before implementation.')
+            triage_required=True
     if stage is not None:
         for aid in phase['responsible']:
             phase_responsibility.append({'agent_id':aid,'disposition':'selected' if aid in selected else 'not_delegated',
@@ -198,11 +265,14 @@ def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,av
         obligation['selected_agents']=[aid for aid in obligation['candidate_agents'] if aid in selected]
         obligation['unselected_agents']=[aid for aid in obligation['candidate_agents'] if aid not in selected]
         obligation['disposition']='candidate_covered' if obligation['selected_agents'] else 'requires_primary_resolution'
+        if not obligation['selected_agents']:
+            triage_required=True
     priority={'G02':98,'G01':97,'S13':90,'S14':90,'S10':88,'S11':87,'S18':85,'S03':80,'S20':79,'S23':78,'S16':77,'S08':70,'S05':70}
     ranked=sorted(selected,key=lambda a:(-priority.get(a,50),a))
     limit=8 if mode=='AUDIT' else 6 if risk in ('high','critical') else 4
     workers=[id for id in ranked if id not in ('G01','G02')]
-    phases=[{'phase':'investigation_and_implementation' if mode!='AUDIT' else 'domain_audit','agents':workers[i:i+limit]} for i in range(0,len(workers),limit)]
+    phase_name={'AUDIT':'domain_audit','EXPLORE':'read_only_exploration'}.get(mode,'investigation_and_implementation')
+    phases=[{'phase':phase_name,'agents':workers[i:i+limit]} for i in range(0,len(workers),limit)]
     if 'G01' in ranked:phases.append({'phase':'independent_review','agents':['G01']})
     if 'G02' in ranked:phases.append({'phase':'production_readiness_gate','agents':['G02']})
     skills=['guardian-routing']+(['fullstack-audit'] if mode=='AUDIT' else [])+[s for k,s in SKILLS.items() if k!='audit' and hit.get(k)]
@@ -216,7 +286,8 @@ def route(prompt,inventory=None,mode='auto',stage=None,eligible_profiles=None,av
       'agents':[{'id':id,'name':entries[id]['name'],'reason':sorted(set(selected[id]))} for id in ranked],
       'execution_waves':[p['agents'] for p in phases],'phases':phases,'suggested_skills':list(dict.fromkeys(skills)),
       'approval_boundaries':approvals,'routing_confidence':'medium' if any(hit.values()) else 'low',
-      'abstention_required':not any(hit.values()) and not interpretation['candidate_domains'],'excluded_profiles':excluded_profiles,
+      'abstention_required':triage_required or (not any(hit.values()) and not interpretation['candidate_domains']),'excluded_profiles':excluded_profiles,
+      'deployment_authorized':False,'readiness_assessment':readiness,'availability':availability,
       'intent_analysis':interpretation,'phase_responsibility':phase_responsibility,
       'delegation_required':risk in ('high','critical') or mode=='AUDIT' or len([k for k,v in hit.items() if v])>1 or len(interpretation['candidate_domains'])>1,
       'operating_mode':'read_only_exploration' if mode=='EXPLORE' or stage in ('discovery','requirements') else 'task_scoped',
@@ -327,10 +398,14 @@ def evals():
         unexpected=sorted(ids&set(case.get('must_exclude',[])))
         if missing or unexpected or (case.get('risk') and result['risk']!=case['risk']):
             failures.append({'id':case['id'],'missing':missing,'unexpected':unexpected,'risk':result['risk'],'expected':case.get('risk')})
-    return {'total':len(cases),'passed':len(cases)-len(failures),'failed':failures,'limitations':'Testes de roteador heurístico; não testam LLM, spawn real, qualidade do código ou produção.'}
+    return {'total':len(cases),'passed':len(cases)-len(failures),'failed':failures,
+            'omissions':sum(len(f['missing']) for f in failures),
+            'excesses':sum(len(f['unexpected']) for f in failures),
+            'metric_scope':'Agent occurrences missing from must_include or present despite must_exclude. Unspecified agents are unscored.',
+            'limitations':'Testes de roteador heurístico; não testam LLM, spawn real, qualidade do código ou produção.'}
 
 def audit_template(project):
-    return {'schema':'guardian-audit-1','project':str(Path(project).resolve()),'created_at':datetime.now(timezone.utc).isoformat(),
+    return {'schema':'guardian-audit-2','project':str(Path(project).resolve()),'created_at':datetime.now(timezone.utc).isoformat(),
       'commit':'not_verified','note':'Template vazio; não representa auditoria realizada.',
       'capabilities':[{'id':c['id'],'status':'nao_verificado','reason':'Pendente','evidence':[],'severity':'unknown'} for c in load('taxonomy-v3.json')['capabilities']],
       'findings':[],'approvals':[],'limitations':['Nenhuma verificação foi realizada.']}
@@ -358,18 +433,14 @@ def gate(report):
         if s=='nao_verificado':unknown+=1
         if s in ('parcial','nao_atendido'):partial+=1
         if c.get('severity') in ('critical','high') and s in ('nao_atendido','parcial','nao_verificado'):critical.append(id)
-    findings=report.get('findings',[])
-    if not isinstance(findings,list):errors.append('Findings precisa ser lista')
-    else:
-        for index,f in enumerate(findings):
-            if not isinstance(f,dict):errors.append('Finding inválido '+str(index));continue
-            if f.get('severity') not in ('critical','high','medium','low','info'):
-                errors.append('Severidade de finding inválida '+str(index))
-            if f.get('severity') in ('critical','high'):
-                critical.append('finding:'+str(f.get('id',index)))
+    try:from .guardian_audit import validate_findings
+    except ImportError:
+        try:from tools.guardian_audit import validate_findings
+        except ImportError:from guardian_audit import validate_findings
+    warnings=validate_findings(report,errors,critical)
     if found!=valid:errors.append(f'Cobertura incompleta: {len(valid-found)} ausentes')
     decision='BLOCKED' if errors or critical else 'UNKNOWN' if unknown else 'CONDITIONAL' if partial else 'READY_FOR_HUMAN_REVIEW'
-    return {'decision':decision,'errors':errors,'unverified':unknown,'partial_or_failed':partial,'high_or_critical_failed':critical,
+    return {'decision':decision,'errors':errors,'warnings':warnings,'unverified':unknown,'partial_or_failed':partial,'high_or_critical_failed':critical,
      'note':'Resultado lógico, não valida a autenticidade das evidências e NUNCA autoriza deployment.'}
 
 def main():
@@ -378,6 +449,9 @@ def main():
     p=sub.add_parser('inspect');p.add_argument('--project',default='.')
     p=sub.add_parser('route');p.add_argument('--project');g=p.add_mutually_exclusive_group(required=True);g.add_argument('--prompt');g.add_argument('--prompt-file');p.add_argument('--mode',choices=['auto','build','audit','remediate','explore'],default='auto')
     p.add_argument('--intent-file',type=Path,help='Strict primary-declared intent JSON; advisory only');p.add_argument('--stage',choices=[p['id'] for p in load('lifecycle-v1.json')['phases']])
+    p.add_argument('--codex-home',type=Path,help='Inspect managed optional pack receipts, configuration and files')
+    p.add_argument('--roles-file',type=Path,help='JSON list of current caller-declared roles')
+    p.add_argument('--capabilities',type=Path,help='Capability JSON with hash-addressed spawn observation for this CLI and OS')
     p=sub.add_parser('assess');p.add_argument('--project',default='.');p.add_argument('--profile',required=True)
     sub.add_parser('validate');sub.add_parser('eval')
     p=sub.add_parser('audit-template');p.add_argument('--project',default='.');p.add_argument('--out',required=True)
@@ -385,7 +459,13 @@ def main():
     a=ap.parse_args()
     try:
         if a.cmd=='inspect':out=inspect_project(a.project)
-        elif a.cmd=='route':out=route(a.prompt if a.prompt is not None else Path(a.prompt_file).read_text(encoding='utf8'),inspect_project(a.project) if a.project else None,a.mode,stage=a.stage,intent_contract=json.loads(a.intent_file.read_text(encoding='utf8')) if a.intent_file else None)
+        elif a.cmd=='route':
+            out=route(a.prompt if a.prompt is not None else Path(a.prompt_file).read_text(encoding='utf8'),
+                      inspect_project(a.project) if a.project else None,a.mode,stage=a.stage,
+                      intent_contract=json.loads(a.intent_file.read_text(encoding='utf8')) if a.intent_file else None,
+                      codex_home=a.codex_home,
+                      available_roles=json.loads(a.roles_file.read_text(encoding='utf8')) if a.roles_file else None,
+                      capabilities=json.loads(a.capabilities.read_text(encoding='utf8')) if a.capabilities else None)
         elif a.cmd=='assess':out=assess(a.project,json.loads(Path(a.profile).read_text(encoding='utf8')))
         elif a.cmd=='validate':out=validate()
         elif a.cmd=='eval':out=evals()

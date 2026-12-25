@@ -1,3 +1,10 @@
+# 2.4.0 candidate — verification, routing and reproducible distribution
+
+Implements GS-01 through GS-15. See [migration and validation](docs/UPGRADE_240.md).
+New audit reports use guardian-audit-2. Validate existing plans again before
+execution. Historical observations do not qualify changed code. No publication,
+installation, professional qualification or production authorization is implied.
+
 # 2.3.0 candidate — audit remediation and bounded professional evaluation
 
 Adds opt-in trusted real-browser and local service checks, role-specific varied

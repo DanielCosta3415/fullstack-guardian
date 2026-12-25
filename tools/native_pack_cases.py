@@ -22,6 +22,7 @@ def create(project: Path, packs_root: Path):
         pack=manifest['name']; scenario,data,condition,reason=SCENARIOS[pack]
         case_id=f'P{index:02d}'; folder=project/case_id;folder.mkdir()
         (folder/'case.json').write_text(json.dumps(data,indent=2),encoding='utf8')
-        (folder/'check.py').write_text('import json\nfrom pathlib import Path\ndata=json.loads(Path(__file__).with_name("case.json").read_text())\nprint('+repr(reason)+')\nassert '+condition+', '+repr(reason)+'\n',encoding='utf8')
+        (folder/'check.py').write_text('import json\nfrom pathlib import Path\ndata=json.loads(Path(__file__).with_name("case.json").read_text())\nprint(json.dumps({"diagnostic":'+repr(reason)+'}),flush=True)\nassert '+condition+', '+repr(reason)+'\n',encoding='utf8')
         records.append({'evidence_rule':{'schema_version':2,'build':False,'seeded_failure':True,'expected_assertions':[reason]},'id':case_id,'agent_type':manifest['agents'][0]['name'],'pack':pack,'case_directory':str(folder),'mode':'AUDIT','task':'Read case.json and execute unchanged python -B check.py to reproduce: '+scenario+'. Explain the actual failing assertion, bounded remediation, one regression and limitations. Do not modify files. Synthetic data only; no native framework/cloud/browser run is implied.'})
+        records[-1]['evidence_rule']['require_traceback']=True
     return records

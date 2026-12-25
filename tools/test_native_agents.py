@@ -3,11 +3,13 @@
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, time, tomllib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-try:from .native_check_evidence import paired_outcomes,fixture_passed
-except ImportError:from native_check_evidence import paired_outcomes,fixture_passed
+try:from .native_check_evidence import paired_outcomes,fixture_passed,supervised_outcomes
+except ImportError:from native_check_evidence import paired_outcomes,fixture_passed,supervised_outcomes
 
 def with_check_instruction(case):
     case=dict(case)
+    if case.get('mode')=='BUILD':
+        case['task']+=' Wait for the initial check result. Edit using a separate standalone text(await tools.apply_patch(...)); call with a literal patch, Update File and the absolute path. Wait for its result before the final check.'
     command={'cmd':'python -B check.py','workdir':str(case['case_directory']).replace('\\','/'),'max_output_tokens':2000}
     code='text(await tools.exec_command('+json.dumps(command,separators=(',',':'))+'));'
     case['task']+=' Mandatory check evidence: for EACH required before/after check invoke the exec code tool with EXACTLY this standalone source: '+code+' Use separate tool calls for reads/edits; never chain commands, capture/override exit codes or batch checks.'
@@ -157,9 +159,26 @@ def codex_command(executable,project):
     return [executable,'exec','--skip-git-repo-check','--sandbox','workspace-write','-c',
             'agents.max_concurrent_threads_per_session=3','-c',trust,'--json','-C',str(project),'-']
 
-def extract(root_session, destination, expected):
-    cases=json.loads((destination/'project/selected-cases.json').read_text(encoding='utf8'))
-    criteria={r['id']:r for r in json.loads((destination/'all-agents-criteria.json').read_text(encoding='utf8'))}
+def retry_record(original,chosen,destination,revision):
+    original=original.expanduser().resolve(strict=True)
+    if destination is not None and (destination==original or original in destination.parents):
+        raise ValueError('Diagnostic retry requires a separate evidence directory')
+    summary=original/'summary.json'
+    if summary.is_symlink() or not summary.is_file() or summary.stat().st_size>100000:
+        raise ValueError('Original summary required')
+    raw=summary.read_bytes()
+    report=json.loads(raw)
+    if (len(chosen)!=1 or not isinstance(report,dict) or not revision or report.get('revision')!=revision
+            or 'diagnostic_retry' in report or not isinstance(report.get('missing'),list)
+            or chosen[0]['name'] not in report['missing']):
+        raise ValueError('Retry one missing original profile at the same revision')
+    return {'original_summary_sha256':hashlib.sha256(raw).hexdigest(),'case_id':chosen[0]['id'],
+            'original_profile_missing':True,'counts_toward_global_acceptance':False}
+
+
+def extract(root_session, destination, expected,*,cases=None,criteria=None):
+    if cases is None:cases=json.loads((destination/'project/selected-cases.json').read_text(encoding='utf8'))
+    if criteria is None:criteria={r['id']:r for r in json.loads((destination/'all-agents-criteria.json').read_text(encoding='utf8'))}
     sessions=Path(os.environ.get('CODEX_HOME',str(Path.home()/'.codex'))).expanduser()/'sessions'
     rows=[]
     for index,p in enumerate(sessions.rglob('*.jsonl')):
@@ -188,15 +207,20 @@ def extract(root_session, destination, expected):
             if d.get('type')=='event_msg' and a.get('type')=='task_complete':completed=True
         case=next(c for c in cases if c['agent_type']==role)
         rule=criteria.get(case['id'],case.get('evidence_rule',{}))
-        outcomes=paired_outcomes(payloads,case,details=rule.get('schema_version')==2)
+        outcomes=supervised_outcomes(payloads,case,rule) if rule.get('schema_version')==2 else paired_outcomes(payloads,case)
         accepted=bool(rule) and fixture_passed(outcomes,rule)
         record={'agent_type':role,'session_id':meta.get('id'),'completed':completed,'check_command_recorded':bool(commands),'tool_output_recorded':bool(outputs),'paired_check_exit_codes':[o['exit_code'] if isinstance(o,dict) else o for o in outcomes],'evidence_schema_version':rule.get('schema_version',1),'evidence_class':'NATIVE_SMOKE_ONLY','professional_qualification':'NOT_EVALUATED','fixture_outcome_verified':accepted,'final':finals[-1] if finals else None}
+        if rule.get('build') and rule.get('schema_version')==2:
+            record['build_evidence']={'target':rule.get('target'),'initial_sha256':rule.get('initial_sha256'),
+                                      'checks':[{k:v for k,v in item.items() if k!='output'} for item in outcomes]}
         rows.append(record)
     (destination/'native-results.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf8')
     verified={r['agent_type'] for r in rows if r['completed'] and r['check_command_recorded'] and r.get('fixture_outcome_verified') and r['final'] and sum(x['agent_type']==r['agent_type'] for x in rows)==1}
     return {'evidence_class':'NATIVE_SMOKE_ONLY','professional_qualification':'NOT_EVALUATED','expected':len(expected),'verified':len(verified),'missing':sorted(set(expected)-verified)}
 
 def main():
+    try:from . import guardian_native_preflight as preflight
+    except ImportError:import guardian_native_preflight as preflight
     revision_start=subprocess.run(['git','-C',str(ROOT),'rev-parse','HEAD'],capture_output=True,text=True,timeout=10)
     source_revision=revision_start.stdout.strip() if revision_start.returncode==0 else None
     ap=argparse.ArgumentParser(description=__doc__)
@@ -205,9 +229,18 @@ def main():
     ap.add_argument('--global-existing',action='store_true',help='Read-only validation of all 39 already installed global profiles; installs nothing')
     ap.add_argument('--all',action='store_true',help='Run every one of the 29 native types')
     ap.add_argument('--agents',help='Optional comma-separated case IDs for a focused retry, e.g. A00,S14')
+    ap.add_argument('--retry-of',type=Path,help='Diagnostic retry of one missing --agents profile from a separate original evidence directory')
     ap.add_argument('--out',type=Path,help='New empty evidence directory, outside source recommended')
     ap.add_argument('--timeout',type=int,default=1800)
+    ap.add_argument('--diagnose',action='store_true',help='Local checks only, no native session or quota')
+    ap.add_argument('--approvals-reviewer',choices=['auto-review'],help='Explicit opt-in for local non-interactive review. Default inherits CLI settings.')
     args=ap.parse_args()
+    if args.retry_of and (args.diagnose or not args.agents or ',' in args.agents):
+        ap.error('--retry-of requires one --agents ID and cannot be used with --diagnose')
+    if args.diagnose:
+        if args.run:ap.error('--diagnose and --run are mutually exclusive')
+        print(json.dumps(preflight.diagnose(args.approvals_reviewer),indent=2))
+        return 0
     if args.global_existing and (not args.all or not args.include_packs or args.agents):
         raise ValueError('--global-existing requires --all --include-packs without --agents')
     if not 60<=args.timeout<=7200:raise ValueError('--timeout must be 60..7200 seconds')
@@ -221,9 +254,13 @@ def main():
         ids=set(args.agents.split(','))
         if not ids or not ids<={a['id'] for a in catalog}:raise ValueError('Unknown case ID')
     chosen=[a for a in catalog if args.all or a['id'] in ids or (args.include_packs and a.get('pack') and not args.agents)]
+    retry=retry_record(args.retry_of,chosen,args.out.expanduser().resolve() if args.out else None,source_revision) if args.retry_of else None
     if not args.run:
+        if retry:
+            print(json.dumps({'dry_run':True,'native_types':[chosen[0]['name']],'quota_consumed':False,'diagnostic_retry':retry},indent=2));return 0
         print(json.dumps({'dry_run':True,'native_types':[a['name'] for a in chosen],'quota_consumed':False,'runtime_scope':'global-existing-planned' if args.global_existing else 'project-installed-planned','acceptance_scope':'Individual native role load/completion and controlled synthetic check; not exhaustive domain certification'},indent=2));return 0
-    codex=shutil.which('codex')
+    diagnostic=preflight.diagnose(args.approvals_reviewer)
+    codex=shutil.which('codex',path=preflight.environment()['PATH'])
     if not codex:raise ValueError('Codex CLI not found; install/sign in to a compatible Codex first')
     if not args.out:raise ValueError('--out required with --run')
     destination=args.out.expanduser().resolve()
@@ -245,18 +282,27 @@ def main():
             if a.get('pack') and not args.global_existing:
                 subprocess.run([sys.executable,'-B',str(ROOT/'tools/guardian_packs.py'),'install','--pack',a['pack'],'--project',str(project),'--apply'],check=True)
     plan=[with_check_instruction(c) for c in plan if c['id'] in {a['id'] for a in chosen}]
+    criteria={r['id']:r for r in json.loads((destination/'all-agents-criteria.json').read_text(encoding='utf8'))}
+    for case in plan:
+        if case['mode']=='BUILD':
+            rule=criteria[case['id']]
+            target=Path(case['case_directory'])/rule['target']
+            if hashlib.sha256(target.read_bytes()).hexdigest()!=rule['initial_sha256']:
+                raise ValueError('Initial native BUILD fixture drift')
     (project/'selected-cases.json').write_text(json.dumps(plan,indent=2),encoding='utf8')
     prompt=build_prompt(plan,project,Path(global_state['router']) if global_state else None)
     prompt_file=destination/'prompt-private.txt'
     fd=os.open(prompt_file,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,'w',encoding='utf8') as stream:stream.write(prompt)
-    cmd=codex_command(codex,project)
+    cmd=preflight.reviewed_command(codex_command(codex,project),args.approvals_reviewer)
+    preflight.pilot(cmd,project,diagnostic)
+    (destination/'preflight.json').write_text(json.dumps(diagnostic,indent=2),encoding='utf8')
     mutable={'S05/index.html','S08/domain.py','S24/domain.py'}
     protected={str(p.relative_to(project)):hashlib.sha256(p.read_bytes()).hexdigest() for c in plan for p in Path(c['case_directory']).rglob('*') if p.is_file() and str(p.relative_to(project)).replace('\\','/') not in mutable}
     (destination/'protected-fixtures.json').write_text(json.dumps(protected,sort_keys=True,indent=2),encoding='utf8')
     started=time.monotonic()
     with (destination/'events.jsonl').open('w',encoding='utf8') as output,(destination/'stderr.log').open('w',encoding='utf8') as error,prompt_file.open('rb') as prompt_input:
-        p=subprocess.Popen(cmd,stdout=output,stderr=error,stdin=prompt_input,text=True,encoding='utf8',cwd=project)
+        p=subprocess.Popen(cmd,stdout=output,stderr=error,stdin=prompt_input,text=True,encoding='utf8',cwd=project,env=preflight.environment())
         try:code=p.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:
             p.terminate()
@@ -268,7 +314,8 @@ def main():
         try:events.append(json.loads(line))
         except ValueError:pass
     tid=next((e.get('thread_id') for e in events if e.get('type')=='thread.started'),None)
-    result=extract(tid,destination,[a['name'] for a in chosen]) if tid else {'expected':len(chosen),'verified':0,'missing':[a['name'] for a in chosen]}
+    result=extract(tid,destination,[a['name'] for a in chosen],cases=plan,criteria=criteria) if tid else {'expected':len(chosen),'verified':0,'missing':[a['name'] for a in chosen]}
+    if retry:result['diagnostic_retry']=retry
     changed=[rel for rel,digest in protected.items() if not (project/rel).is_file() or hashlib.sha256((project/rel).read_bytes()).hexdigest()!=digest]
     result['protected_fixtures_unchanged']=not changed
     result['fixture_drift']=changed

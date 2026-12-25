@@ -16,9 +16,9 @@ import tempfile
 from pathlib import Path
 
 try:
-    from .native_check_evidence import paired_outcomes, fixture_passed
+    from .native_check_evidence import supervised_outcomes, fixture_passed
 except ImportError:
-    from native_check_evidence import paired_outcomes, fixture_passed
+    from native_check_evidence import supervised_outcomes, fixture_passed
 
 
 def safe(path):
@@ -189,7 +189,7 @@ def verify_native_baseline(root,evidence):
 def verify_local_native(evidence,revision,roles,session_records):
     evidence=safe(evidence).resolve()
     summary=read_json(evidence/'summary.json')
-    if (summary.get('revision')!=revision or summary.get('source_revision_unchanged') is not True
+    if ('diagnostic_retry' in summary or summary.get('revision')!=revision or summary.get('source_revision_unchanged') is not True
             or summary.get('protected_fixtures_unchanged') is not True or summary.get('fixture_drift')!=[]
             or summary.get('missing')!=[] or type(summary.get('exit_code')) is not int or summary['exit_code']!=0
             or any(type(summary.get(k)) is not int or summary[k]!=39 for k in ('expected','verified'))):
@@ -229,7 +229,7 @@ def verify_local_native(evidence,revision,roles,session_records):
         check_rel=str((case_path/'check.py').relative_to(project))
         if check_rel not in protected and check_rel.replace('\\','/') not in protected:
             raise ValueError('Every native check must be protected')
-        if rule.get('schema_version')!=2 or not fixture_passed(paired_outcomes(payloads,case,details=True),rule):
+        if rule.get('schema_version')!=2 or not fixture_passed(supervised_outcomes(payloads,case,rule),rule):
             raise ValueError('Native tool check/output pair does not satisfy fixture criteria')
         seen_roles.add(role);seen_ids.add(identity)
         hashes.append(hashlib.sha256(Path(path).read_bytes()).hexdigest())

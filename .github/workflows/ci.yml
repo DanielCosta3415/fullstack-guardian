@@ -28,6 +28,7 @@ jobs:
       - run: python tools/guardian_domain_checks.py --self-test
       - run: python tools/guardian_catalog.py
       - run: python tools/generate_catalog_docs.py --check
+      - run: python tools/guardian_version_docs.py
       - run: python tools/guardian_capabilities.py
       - run: python tools/guardian_release_gate.py
       - if: matrix.os != 'windows-latest' || matrix.python != '3.12'

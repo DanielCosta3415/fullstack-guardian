@@ -24,16 +24,23 @@ def git(root,*args):
     subprocess.run(['git','-C',str(root),*args],capture_output=True,check=True,timeout=20)
 
 
-class WorkflowTests(unittest.TestCase):
-    def setUp(self):
+class SupervisorFixture(unittest.TestCase):
+    intent = None
+
+    def prepare(self, *, omit_artifact=False, partial_handoff=False, fail_check=False):
         tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name).resolve(); self.repo=self.root/'repo'; self.home=self.root/'state'
         self.repo.mkdir(); git(self.repo,'init','-q')
         (self.repo/'value.txt').write_text('before\n'); git(self.repo,'add','.')
         git(self.repo,'-c','user.name=Test','-c','user.email=test@example.invalid','commit','-q','-m','base')
-        self.plan=create_plan('Corrigir service ASP.NET Core do backend')
+        self.plan=create_plan('Corrigir service ASP.NET Core do backend', intent_contract=self.intent)
         for task in self.plan['tasks']:
             task['contract'].update(operation='write',allowed_paths=['value.txt'],checks=[[sys.executable,'-B','-c',"from pathlib import Path; assert Path('value.txt').read_text() == 'after\\n'"]],idempotent=False)
+            if task.get('obligation_evidence'):
+                task['contract']['allowed_paths'].append('medicao-p95.json')
+                task['contract']['checks'][0][-1] += "; import json; assert json.loads(Path('medicao-p95.json').read_text()) == {'fixture': True}"
+            if fail_check:
+                task['contract']['checks'][0][-1] += "; print('fixture failure'); raise SystemExit(1)"
         initialize(self.plan,self.repo,self.home,briefs={t['id']:'Perform only the bounded explicit local fixture change and retain evidence.' for t in self.plan['tasks']})
         def fake(codex,slot,prompt,timeout,logs,mode):
             (slot/'value.txt').write_text('after\n')
@@ -45,6 +52,18 @@ class WorkflowTests(unittest.TestCase):
             for item in result['obligations']:item.update(status='produced',evidence=['artifact:value.txt'])
             result['not_verified']=[]
             result['handoff'].update(status='pending_consumer_acceptance',artifacts=['value.txt'])
+            if task.get('obligation_evidence'):
+                self.assertIn('medicao-p95.json', prompt)
+                path = slot/'medicao-p95.json'
+                path.write_text('{"fixture": true}')
+                result['handoff']['to'] = 'A00'
+                if not omit_artifact:
+                    result['artifacts'].append({'path':path.name,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
+                    result['checks'][0]['evidence'].append('artifact:' + path.name)
+                    result['handoff']['artifacts'].append(path.name)
+                    next(o for o in result['obligations'] if o['id']=='latencia')['evidence'] = ['artifact:' + path.name]
+                if partial_handoff:
+                    result['handoff']['obligations'] = ['REQUEST-1']
             logs.parent.mkdir(parents=True,exist_ok=True)
             events=[{'type':'item.completed','item':{'type':'agent_message','text':json.dumps(result)}},{'type':'turn.completed'}]
             logs.write_text(''.join(json.dumps(e)+'\n' for e in events));return 0,True,None
@@ -60,6 +79,91 @@ class WorkflowTests(unittest.TestCase):
     def reviewed(self):
         self.checked(); evidence=self.home/'independent-review.txt'; evidence.write_text('Reviewer inspected fixture diff and trusted check output; accepts this bounded change.')
         return review(self.home,reviewer='reviewer',producer='implementer',evidence=evidence,grant=self.grant)
+
+
+class BlockedWorkflowTests(SupervisorFixture):
+    def test_failed_command_is_inspectable_without_promoting_or_ignoring_drift(self):
+        self.prepare(fail_check=True)
+        with self.assertRaisesRegex(WorkflowError, 'exit code 1') as failure:
+            self.checked()
+        blocked = inspect(self.home)
+        self.assertEqual(blocked['state'], 'blocked')
+        self.assertEqual(blocked['blocked_reason'], str(failure.exception))
+        self.assertEqual([c['exit_code'] for c in blocked['checks']], [1])
+        self.assertEqual(status(self.home)['supervisor_acceptance'], 'blocked')
+        log = self.home / blocked['checks'][0]['log']
+        self.assertEqual(log.read_text().strip(), 'fixture failure')
+        with self.assertRaises(WorkflowError):
+            review(self.home, reviewer='other', producer='author', evidence=log, grant=self.grant)
+        with self.assertRaises(WorkflowError):
+            verify(self.home)
+        with self.assertRaises(IntegrationError):
+            integrate(self.home)
+        log.write_text('changed')
+        with self.assertRaisesRegex(WorkflowError, 'changed/missing'):
+            inspect(self.home)
+
+
+class ScopedWorkflowTests(SupervisorFixture):
+    intent = {'schema_version': 1, 'goals': ['Check latency fixture'], 'risk': 'low',
+              'constraints': [], 'uncertainties': [], 'obligations': [
+                  {'id': 'latencia', 'domain': 'performance', 'acceptance': ['Inspect the fixture'],
+                   'evidence': ['medicao-p95.json']}]}
+
+    def accept(self, *, partial=False, **fixture):
+        self.prepare(**fixture)
+        record = self.checked()
+        task = next(t for t in self.plan['tasks'] if t.get('obligation_evidence'))
+        ident = task['id']
+        observation = next(c for c in record['checks'] if c['task_id'] == ident)
+        digest = hashlib.sha256((self.home/'worktree'/'medicao-p95.json').read_bytes()).hexdigest()
+        self.assertEqual(observation['artifact_sha256'], {'medicao-p95.json': digest})
+        entries = [{'task_id': ident, 'obligations': [oid], 'checks': [ident + ':0']}
+                   for oid in task['obligations'] if not partial or oid == 'REQUEST-1']
+        path = self.home/'acceptance.json'
+        def submit():
+            return review(self.home, reviewer='A00', producer='author', evidence=path, grant=self.grant)
+        path.write_text('looks good')
+        with self.assertRaisesRegex(WorkflowError, 'JSON acceptance'):
+            submit()
+        path.write_text(json.dumps({'binding': '0' * 64, 'acceptances': entries}))
+        with self.assertRaisesRegex(WorkflowError, 'revision'):
+            submit()
+        path.write_text(json.dumps({'binding': record['acceptance_binding'], 'acceptances': entries}))
+        if partial:
+            with self.assertRaisesRegex(WorkflowError, 'Incomplete'):
+                submit()
+            self.assertEqual(inspect(self.home)['state'], 'checked')
+            entries.append({'task_id': ident, 'obligations': ['latencia'], 'checks': [ident + ':0']})
+            path.write_text(json.dumps({'binding': record['acceptance_binding'], 'acceptances': entries}))
+        self.assertEqual(submit()['state'], 'reviewed')
+
+    def test_complete_union_bound_to_actual_artifact_and_run(self):
+        self.accept()
+        self.assertEqual(verify(self.home)['state'], 'verified')
+        self.assertEqual(inspect(self.home)['state'], 'verified')
+        (self.home/'worktree'/'medicao-p95.json').write_text('{}')
+        with self.assertRaisesRegex(WorkflowError, 'Artifact changed'):
+            inspect(self.home)
+
+    def test_partial_consumer_acceptance_is_insufficient(self):
+        self.accept(partial=True)
+        self.assertEqual(verify(self.home)['state'], 'verified')
+
+    def test_partial_producer_handoff_is_insufficient(self):
+        self.accept(partial_handoff=True)
+        with self.assertRaisesRegex(WorkflowError, 'handoff coverage'):
+            verify(self.home)
+
+    def test_value_txt_cannot_cover_latency_even_if_required_file_exists(self):
+        self.accept(omit_artifact=True)
+        with self.assertRaisesRegex(WorkflowError, 'Missing valid professional result'):
+            verify(self.home)
+
+
+class WorkflowTests(SupervisorFixture):
+    def setUp(self):
+        self.prepare()
 
     def test_real_checks_review_verify_and_exact_patch_integration(self):
         self.assertEqual(self.reviewed()['state'],'reviewed')

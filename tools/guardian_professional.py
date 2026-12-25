@@ -200,7 +200,22 @@ def result_template(agent_id, *, task_id, obligation_ids, root=ROOT):
     return validate_result(result, c["id"], task_id=task_id, obligation_ids=ids, root=root)
 
 
-def validate_result(result, agent_id, *, task_id, obligation_ids, root=ROOT):
+def required_references(declarations):
+    """Resolve exact references only. Prose needs primary clarification before promotion."""
+    references = set()
+    for declaration in declarations:
+        if declaration.startswith("check:"):
+            _identifier(declaration[6:], "required check")
+            references.add(declaration)
+        else:
+            if not declaration.startswith("artifact:") and not re.fullmatch(r"[\w./-]+\.[\w-]+", declaration):
+                raise ValueError("Unresolved evidence requirement. Revalidate with artifact:<path> or check:<id>")
+            path = _relative(declaration.removeprefix("artifact:"), "required artifact")
+            references.add("artifact:" + path)
+    return references
+
+
+def validate_result(result, agent_id, *, task_id, obligation_ids, root=ROOT, obligation_evidence=None):
     """Validate a specialist's untrusted proposal and exact task/contract bindings.
 
     This is schema/consistency validation ONLY. Artifact hashes, tool execution,
@@ -218,6 +233,11 @@ def validate_result(result, agent_id, *, task_id, obligation_ids, root=ROOT):
         _identifier(oid, "obligation")
     if len(set(obligation_ids)) != len(obligation_ids):
         raise ValueError("Expected obligation IDs must be unique")
+    requirements = {} if obligation_evidence is None else obligation_evidence
+    if not isinstance(requirements, dict) or not set(requirements) <= set(obligation_ids):
+        raise ValueError("Unexpected evidence obligation")
+    for declarations in requirements.values():
+        _strings(declarations, "obligation requirements")
     for key in ("obligations", "artifacts", "facts", "assumptions", "decisions", "checks", "not_verified", "residual_risks"):
         if not isinstance(result[key], list) or len(result[key]) > 1000:
             raise ValueError("Invalid result " + key + " list")
@@ -262,6 +282,8 @@ def validate_result(result, agent_id, *, task_id, obligation_ids, root=ROOT):
             raise ValueError("Unknown obligation evidence reference")
         if obligation["status"] == "produced" and (not obligation["evidence"] or set(obligation["evidence"]) & failed_checks):
             raise ValueError("Produced obligation lacks consistent evidence")
+        if obligation["status"] == "produced" and not required_references(requirements.get(oid, [])) <= set(obligation["evidence"]):
+            raise ValueError("Produced obligation lacks required evidence: " + oid)
         if obligation["status"] != "produced":
             incomplete.add(oid)
     if seen != set(obligation_ids):
