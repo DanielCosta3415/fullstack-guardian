@@ -136,6 +136,13 @@ class ScopedWorkflowTests(SupervisorFixture):
             self.assertEqual(inspect(self.home)['state'], 'checked')
             entries.append({'task_id': ident, 'obligations': ['latencia'], 'checks': [ident + ':0']})
             path.write_text(json.dumps({'binding': record['acceptance_binding'], 'acceptances': entries}))
+        if partial:
+            invalid = [dict(e, checks=[ident + ':9']) for e in entries]
+            path.write_text(json.dumps({'binding': record['acceptance_binding'], 'acceptances': invalid}))
+            with self.assertRaisesRegex(WorkflowError, 'handoff coverage'):
+                submit()
+            self.assertEqual(inspect(self.home)['state'], 'checked')
+            path.write_text(json.dumps({'binding': record['acceptance_binding'], 'acceptances': entries}))
         self.assertEqual(submit()['state'], 'reviewed')
 
     def test_complete_union_bound_to_actual_artifact_and_run(self):
@@ -151,13 +158,17 @@ class ScopedWorkflowTests(SupervisorFixture):
         self.assertEqual(verify(self.home)['state'], 'verified')
 
     def test_partial_producer_handoff_is_insufficient(self):
-        self.accept(partial_handoff=True)
         with self.assertRaisesRegex(WorkflowError, 'handoff coverage'):
+            self.accept(partial_handoff=True)
+        self.assertEqual(inspect(self.home)['state'], 'checked')
+        with self.assertRaises(WorkflowError):
             verify(self.home)
 
     def test_value_txt_cannot_cover_latency_even_if_required_file_exists(self):
-        self.accept(omit_artifact=True)
         with self.assertRaisesRegex(WorkflowError, 'Missing valid professional result'):
+            self.accept(omit_artifact=True)
+        self.assertEqual(inspect(self.home)['state'], 'checked')
+        with self.assertRaises(WorkflowError):
             verify(self.home)
 
 

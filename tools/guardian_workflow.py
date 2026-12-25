@@ -428,6 +428,10 @@ def review(home, *, reviewer, producer, evidence, grant):
         record.update(state='reviewed',review={'reviewer':reviewer,'producer':producer,
             'path':evidence.relative_to(home).as_posix(),'sha256':hashlib.sha256(content).hexdigest(),
             'identity_authenticated':False})
+        if receipts:
+            # Prevalidate the whole receipt before committing the transition.
+            # Verification repeats it against current bytes to detect drift.
+            _professional_evidence(ex, home, state, plan, record)
         return _persist(ex,home,record)
     finally: lock.unlink(missing_ok=True)
 

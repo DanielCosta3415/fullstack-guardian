@@ -6,15 +6,16 @@ proof against a malicious same-account writer of all session evidence.
 import ast,hashlib,json,re,stat
 from pathlib import Path
 
-OBJECT=re.compile(r"tools\.exec_command\(\s*(\{[^{}]{1,16000}\})\s*\)",re.S)
 STRING=r"(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')"
+ARGUMENT=r"""(\{(?:[^{}"']|"""+STRING+r""")+\})"""
+OBJECT=re.compile(r"tools\.exec_command\(\s*"+ARGUMENT+r"\s*\)",re.S)
 
 def specifications(source):
     try:
         data=json.loads(source)
         return [data] if isinstance(data,dict) else []
     except ValueError:pass
-    single=re.fullmatch(r'\s*text\(await tools\.exec_command\((\{[^{}]{1,16000}\})\)\);?\s*',source,re.S)
+    single=re.fullmatch(r'\s*text\(await tools\.exec_command\('+ARGUMENT+r'\)\);?\s*',source,re.S)
     if single:objects=[single[1]]
     else:
         batch=re.fullmatch(r'\s*const results = await Promise\.allSettled\(\[(.*?)\]\);\s*results\.forEach\(\(r,i\)=>text\(\{i,\.\.\.r\}\)\);?\s*',source,re.S)
@@ -23,6 +24,7 @@ def specifications(source):
         if not objects or OBJECT.sub('',batch[1]).strip(' \r\n\t,'):return []
     specs=[]
     for obj in objects:
+        if len(obj)>16002:return []
         obj=re.sub(r'(?<=[{,])\s*(cmd|workdir|max_output_tokens|yield_time_ms)\s*:',r'"\1":',obj)
         try:value=ast.literal_eval(obj)
         except (ValueError,SyntaxError):return []
@@ -186,6 +188,11 @@ def edit_between(payloads,case,target,start,end):
             begin,call_type,patch=pending[key]
             if kind!=call_type+'_output':continue
             output=event.get('output')
+            if (isinstance(output,list) and len(output)==2
+                    and all(isinstance(b,dict) and b.get('type')=='input_text' for b in output)
+                    and isinstance(output[0].get('text'),str)
+                    and re.fullmatch(r'Script completed\r?\nWall time \d+(?:\.\d+)? seconds\r?\nOutput:\r?\n',output[0]['text'])):
+                output=output[1].get('text')
             if isinstance(output,list) and len(output)==1 and isinstance(output[0],dict):output=output[0].get('text')
             if not isinstance(output,str):continue
             try:value=json.loads(output)

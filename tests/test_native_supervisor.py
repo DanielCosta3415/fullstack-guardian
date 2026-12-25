@@ -83,6 +83,13 @@ class BuildTests(unittest.TestCase):
         path.write_text(SHARED+'\n')
         self.assertFalse(passed(events))
 
+    def test_two_block_cli_receipt_requires_completed_header_and_success(self):
+        _,events,passed,_,_=self.exercise('S24',lambda _:SHARED)
+        header='Script completed\nWall time 5.2 seconds\nOutput:\n'
+        for message,body,expected in [(header,'{}',True),(header,'failed',False),('Script failed','{}',False)]:
+            events[3]['output']=[dict(type='input_text',text=s) for s in (message,body)]
+            self.assertEqual(passed(events),expected)
+
     def test_extract_persists_supervisor_receipts_without_consulting_real_sessions(self):
         _,events,_,_,_=self.exercise('S24',lambda _:SHARED)
         case=self.cases['S24'];role=case['agent_type']
@@ -104,6 +111,9 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(after['shared_pricing'])
 
     def test_same_batch_cannot_prove_two_checks_even_with_success_codes(self):
+        spec={'cmd':'python -B check.py','workdir':'C:/sandbox.{local}/project/S24'}
+        self.assertEqual(evidence.specifications('text(await tools.exec_command('+json.dumps(spec)+'))'),[spec])
+        self.assertFalse(evidence.specifications('text(await tools.exec_command({cmd:{nested:1}}))'))
         for rule in [self.rules['S24'],{'id':'S24','build':True},{'schema_version':1,'id':'S24','build':True}]:
             self.assertFalse(evidence.fixture_passed([0,0],rule))
         case=self.cases['S24']

@@ -67,6 +67,15 @@ class CoverageTests(unittest.TestCase):
     def missing(self, reviewer='A00'):
         return promotion_coverage(self.task, self.result, self.observed, self.entries, reviewer)
 
+    def test_supporting_owner_must_still_supply_local_evidence(self):
+        def validate():
+            validate_result(self.result, 'S19', task_id='task-s19',
+                            obligation_ids=self.task['obligations'], obligation_evidence={'latencia': []})
+        validate()
+        self.result['obligations'][1]['evidence'] = []
+        with self.assertRaisesRegex(ValueError, 'consistent evidence'):
+            validate()
+
     def test_explicit_partial_production_is_valid_but_not_promotable(self):
         self.result['obligations'][1].update(status='not_verified', evidence=[])
         self.result['not_verified'] = [{'scope': 'latencia', 'reason': 'No measurement'}]

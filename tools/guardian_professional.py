@@ -237,7 +237,9 @@ def validate_result(result, agent_id, *, task_id, obligation_ids, root=ROOT, obl
     if not isinstance(requirements, dict) or not set(requirements) <= set(obligation_ids):
         raise ValueError("Unexpected evidence obligation")
     for declarations in requirements.values():
-        _strings(declarations, "obligation requirements")
+        # Supporting owners may have no local declaration when a named
+        # check belongs to a peer. Produced evidence is still mandatory.
+        _strings(declarations, "obligation requirements", 0)
     for key in ("obligations", "artifacts", "facts", "assumptions", "decisions", "checks", "not_verified", "residual_risks"):
         if not isinstance(result[key], list) or len(result[key]) > 1000:
             raise ValueError("Invalid result " + key + " list")
