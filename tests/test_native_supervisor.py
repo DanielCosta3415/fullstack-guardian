@@ -177,6 +177,13 @@ class DiagnosticTests(unittest.TestCase):
                     self.assertTrue(passed(diagnostic+result.stderr))
                     self.assertFalse(passed(diagnostic))
                 self.assertFalse(passed(result.stderr+json.dumps({'diagnostic':'other'})))
+                token=result.stdout.strip()
+                header,body=result.stderr.split('\n',1)
+                self.assertTrue(passed(token+header+'\n\n'+body))
+                self.assertTrue(passed(header+'\n'+token+body))
+                self.assertFalse(passed(token+token+result.stderr))
+                self.assertFalse(passed(header+'\n'+token+body.replace('AssertionError:', 'NameError:')))
+                self.assertFalse(passed(token+result.stderr+json.dumps({'diagnostic':'other'})))
                 for text in ['AssertionError: '+reason,json.dumps({'output':result.stderr}),
                              result.stderr.replace('AssertionError:', 'NameError:'),
                              result.stderr.replace(reason,'wrong reason'),

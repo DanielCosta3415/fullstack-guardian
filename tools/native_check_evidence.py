@@ -239,16 +239,22 @@ def fixture_passed(outcomes,rule):
             text=text.strip()
             reasons=rule.get('expected_assertions',[])
             if rule.get('require_traceback'):
-                # The trusted pack generator prints one JSON line. Older
-                # versions printed the same diagnostic as plain text.
-                lines=text.splitlines()
-                if not lines:return False
-                index=-1 if lines[0]=='Traceback (most recent call last):' else 0
-                diagnostic=lines.pop(index)
-                if diagnostic not in reasons:
-                    try:metadata=json.loads(diagnostic)
-                    except ValueError:return False
-                    if metadata not in [{'diagnostic':r} for r in reasons]:return False
+                # Windows may drain stderr between stdout's JSON and newline.
+                # Strip one exact generated token, never arbitrary JSON or
+                # exception text. Legacy plain diagnostics must be whole lines.
+                tokens=[json.dumps({'diagnostic':reason}) for reason in reasons]
+                matches=[token for token in tokens if token in text]
+                if matches:
+                    if len(matches)!=1 or text.count(matches[0])!=1:return False
+                    prefix,_,suffix=text.partition(matches[0])
+                    if prefix and not prefix.endswith(('\r','\n')) and suffix:return False
+                    lines=(prefix+suffix).strip().splitlines()
+                    if any('{"diagnostic"' in line for line in lines):return False
+                else:
+                    lines=text.splitlines()
+                    if not lines:return False
+                    index=-1 if lines[0]=='Traceback (most recent call last):' else 0
+                    if lines.pop(index) not in reasons:return False
                 if not lines or lines[0]!='Traceback (most recent call last):':return False
                 if not any(re.match(r'^  File ".*check\.py", line \d+',line) for line in lines):return False
                 text='\n'.join(lines)
