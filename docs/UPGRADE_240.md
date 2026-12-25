@@ -1,4 +1,10 @@
-# Guardian 2.4.0 | Guia de migração e verificação
+# Guardian 2.4.1 | Guia de migração e verificação
+
+Na atualização da 2.4.0, confirme que “no deploy em produção” inclui G02 e
+que “no deployment to production” preserva a exclusão. O exercício S05 exige
+que o campo rotulado tenha `id="amount"` e `name="amount"` e que o botão
+Pay envie o mesmo formulário. Controles ocultos ou inertes não satisfazem o
+exercício. Execute a validação novamente para obter evidências da nova revisão.
 
 Esta é uma versão do código-fonte. Publicação, atualização local e aceitação
 profissional são decisões separadas. A validação de desenvolvimento deve usar uma
@@ -123,8 +129,8 @@ as notas históricas intactas e a publicação separada do número de versão.
 
 ```sh
 python -B tools/build_release.py
-python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.0.zip
-python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.0.zip --require-sha256 DIGEST_VERIFICADO
+python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.1.zip
+python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.1.zip --require-sha256 DIGEST_VERIFICADO
 ```
 
 O modo sem `--archive` constrói um ZIP temporário. Com arquivo explícito, o

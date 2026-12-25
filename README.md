@@ -1,4 +1,4 @@
-# Full-Stack Engineering Guardian — 2.4.0
+# Full-Stack Engineering Guardian — 2.4.1
 
 Source candidate only. See the [2.4 migration and verification guide](docs/UPGRADE_240.md).
 The source version does not imply publication, installation or successful native execution.

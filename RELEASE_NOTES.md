@@ -1,3 +1,12 @@
+# 2.4.1 candidate — deployment routing and invoice form verification
+
+- Route Portuguese deployment references such as “no deploy em produção” to G02.
+  English exclusions such as “no deployment to production” still suppress deployment routing.
+- Require an enabled, labelled amount field and a native submit button associated
+  with the same form in the S05 exercise. Reject hidden or inert controls.
+- Match delayed CLI receipts to the original cell and wait request before
+  accepting an edit between checks.
+
 # 2.4.0 candidate — verification, routing and reproducible distribution
 
 Implements GS-01 through GS-15. See [migration and validation](docs/UPGRADE_240.md).

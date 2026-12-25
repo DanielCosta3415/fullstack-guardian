@@ -1,4 +1,4 @@
-# Testes do Guardian 2.4.0
+# Testes do Guardian 2.4.1
 
 Consulte [os comandos e limites de cada ambiente](UPGRADE_240.md). Os resultados de versões anteriores abaixo são históricos.
 
