@@ -90,6 +90,23 @@ class BuildTests(unittest.TestCase):
             events[3]['output']=[dict(type='input_text',text=s) for s in (message,body)]
             self.assertEqual(passed(events),expected)
 
+    def test_form_edit_wait_must_complete_in_order_on_same_cell(self):
+        html='<form><label for="amount">Amount</label><input id="amount" name="amount"><button>Pay</button></form>'
+        _,events,passed,_,_=self.exercise('S05',lambda _:html)
+        events[3]['output']='Script running with cell ID g7:3\nWall time 31.0 seconds\nOutput:\n'
+        wait=dict(type='function_call',name='wait',call_id='w',arguments='{"cell_id":"g7:3","yield_time_ms":60000}')
+        receipt=dict(type='function_call_output',call_id='w',output=[
+            dict(type='input_text',text='Script completed\nWall time 6.8 seconds\nOutput:\n'),
+            dict(type='input_text',text='{}')])
+        prefix=events[:4]+[{'type':'message'}]
+        suffix=events[4:]
+        self.assertTrue(passed(prefix+[wait,receipt]+suffix))
+        self.assertFalse(passed(prefix+[wait]+suffix+[receipt]))
+        self.assertFalse(passed(prefix+[dict(wait,arguments='{"cell_id":"other"}'),receipt]+suffix))
+        self.assertFalse(passed(prefix+[wait,dict(receipt,call_id='wrong')]+suffix))
+        self.assertFalse(passed(prefix+[wait,dict(receipt,output='{}')]+suffix))
+        self.assertFalse(passed(prefix+[wait]+suffix))
+
     def test_extract_persists_supervisor_receipts_without_consulting_real_sessions(self):
         _,events,_,_,_=self.exercise('S24',lambda _:SHARED)
         case=self.cases['S24'];role=case['agent_type']

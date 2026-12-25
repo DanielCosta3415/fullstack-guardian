@@ -37,6 +37,62 @@ def same_path(a,b):
     a=a.replace('\\','/').rstrip('/');b=b.replace('\\','/').rstrip('/')
     return a.casefold()==b.casefold() if re.match(r'^[A-Za-z]:/',b) else a==b
 
+RUNNING = re.compile(r'Script running with cell ID ([\w:-]+)\r?\nWall time \d+(?:\.\d+)? seconds\r?\nOutput:\r?\n')
+COMPLETED = re.compile(r'Script completed\r?\nWall time \d+(?:\.\d+)? seconds\r?\nOutput:\r?\n')
+
+
+def completed_blocks(output):
+    return (isinstance(output,list) and len(output)==2
+            and all(isinstance(b,dict) and b.get('type')=='input_text' for b in output)
+            and isinstance(output[0].get('text'),str)
+            and COMPLETED.fullmatch(output[0]['text']) is not None)
+
+
+def resolved_receipts(payloads):
+    """Bind a yielded exec to its own wait. Keep the actual completion position."""
+    result = list(payloads)
+    cells = set()
+    calls = {}
+    waiting = None
+    for pos, event in enumerate(payloads):
+        kind = event.get('type')
+        if kind in ('message','reasoning'):
+            continue
+        key = event.get('call_id')
+        if not isinstance(key,str) or not key.strip():
+            waiting = None
+            continue
+        if kind in ('custom_tool_call','function_call'):
+            if key in calls:
+                return []
+            calls[key] = event.get('name')
+        if waiting:
+            cell, original, request = waiting
+            waiting = None
+            if request is None and kind == 'function_call' and event.get('name') in ('wait','functions.wait'):
+                try:
+                    args = json.loads(event.get('arguments',''))
+                except (TypeError,ValueError,RecursionError):
+                    continue
+                if (isinstance(args,dict) and args.get('cell_id') == cell
+                        and set(args) <= {'cell_id','yield_time_ms','max_tokens'}):
+                    waiting = cell, original, key
+                continue
+            if request == key and kind == 'function_call_output' and completed_blocks(event.get('output')):
+                result[pos] = dict(event,type='custom_tool_call_output',call_id=original)
+                continue
+        if kind == 'custom_tool_call_output' and calls.get(key) in ('exec','functions.exec'):
+            value = event.get('output')
+            match = RUNNING.fullmatch(value) if isinstance(value,str) else None
+            if match:
+                cell = match[1]
+                if cell in cells:
+                    return []
+                cells.add(cell)
+                waiting = cell, key, None
+    return result
+
+
 def paired_outcomes(payloads,case,*,details=False):
     calls={}
     results=[];seen_results=set()
@@ -188,10 +244,7 @@ def edit_between(payloads,case,target,start,end):
             begin,call_type,patch=pending[key]
             if kind!=call_type+'_output':continue
             output=event.get('output')
-            if (isinstance(output,list) and len(output)==2
-                    and all(isinstance(b,dict) and b.get('type')=='input_text' for b in output)
-                    and isinstance(output[0].get('text'),str)
-                    and re.fullmatch(r'Script completed\r?\nWall time \d+(?:\.\d+)? seconds\r?\nOutput:\r?\n',output[0]['text'])):
+            if completed_blocks(output):
                 output=output[1].get('text')
             if isinstance(output,list) and len(output)==1 and isinstance(output[0],dict):output=output[0].get('text')
             if not isinstance(output,str):continue
@@ -205,6 +258,7 @@ def edit_between(payloads,case,target,start,end):
 
 
 def supervised_outcomes(payloads,case,rule):
+    payloads=resolved_receipts(payloads)
     outcomes=paired_outcomes(payloads,case,details=True)
     if not rule.get('build'):return outcomes
     target=rule.get('target')
