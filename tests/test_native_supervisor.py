@@ -161,6 +161,11 @@ class BuildTests(unittest.TestCase):
                         form.replace('<button>', '<button form="other">'),
                         form.replace('<form>', '<form id="invoice">').replace('<input ', '<input form="wrong" '),
                         form.replace('<form>', '<form hidden>'),
+                        '<div hidden>'+form+'</div>', '<section inert><div>'+form+'</div></section>',
+                        form.replace('<input ', '<input inert '),
+                        form.replace('Pay','<span hidden>Pay</span>'),
+                        form.replace('Amount','<span inert>Amount</span>'),
+                        form.replace(button,'<div hidden>'+button+'</div>'),
                         form.replace('<input ', '<input disabled '),
                         form.replace('<input ', '<input type="hidden" '),
                         form.replace(' name="amount"',''),form.replace(field,''), form.replace(field,field+field),
@@ -170,6 +175,7 @@ class BuildTests(unittest.TestCase):
                 target.write_text(invalid,encoding='utf8')
                 self.assertEqual(self.run_check(case)['exit_code'],1)
         for valid in (form,form.replace('<button>', '<button type="SUBMIT">'),
+                      '<div hidden>Other</div><main>'+form.replace('Pay','<span>Pay</span>')+'</main>',
                       '<form id="payment">'+label+field+'</form><button form="payment">Pay</button>'):
             with self.subTest(valid=valid):
                 target.write_text(valid,encoding='utf8')

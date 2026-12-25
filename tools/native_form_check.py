@@ -6,7 +6,8 @@ from pathlib import Path
 class InvoiceForm(HTMLParser):
     """Check the small native HTML subset used in the fixture, without running scripts."""
 
-    tracked = {'form', 'fieldset', 'label', 'button', 'template', 'noscript'}
+    void = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link',
+            'meta', 'param', 'source', 'track', 'wbr'}
 
     def __init__(self):
         super().__init__()
@@ -16,9 +17,11 @@ class InvoiceForm(HTMLParser):
         self.labels = []
         self.forms = []
 
-    def inactive(self):
-        return any(t in ('template', 'noscript') or 'hidden' in a or 'inert' in a
-                   or 'disabled' in a for t, a, _ in self.stack)
+    @staticmethod
+    def inactive(tag, attrs):
+        return (tag in ('template', 'noscript', 'script', 'style', 'textarea', 'title')
+                or 'hidden' in attrs or 'inert' in attrs
+                or (tag in ('fieldset', 'input', 'button') and 'disabled' in attrs))
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -29,24 +32,29 @@ class InvoiceForm(HTMLParser):
         form = next((n for n in self.stack if n[0] == 'form'), None)
         if tag == 'form':
             assert form is None, 'Nested form'
-        if tag in self.tracked:
+        # Every non-void ancestor can hide or disable interaction with its subtree.
+        if tag not in self.void:
             self.stack.append(node)
-        if self.inactive():
+        if self.inactive(tag, attrs) or any(self.inactive(t, a) for t, a, _ in self.stack):
             return
         if tag == 'form':
             self.forms.append(node)
         if tag == 'label' and attrs.get('for') == 'amount':
             self.labels.append(node)
-        if tag in ('input', 'button') and 'disabled' not in attrs and 'hidden' not in attrs:
+        if tag in ('input', 'button'):
             self.controls.append((node, form))
 
+    def handle_startendtag(self, tag, attrs):
+        assert tag in self.void, 'Non-void element requires an end tag'
+        self.handle_starttag(tag, attrs)
+
     def handle_endtag(self, tag):
-        if tag in self.tracked:
+        if tag not in self.void:
             assert self.stack and self.stack[-1][0] == tag, 'Unbalanced form markup'
             self.stack.pop()
 
     def handle_data(self, data):
-        if self.inactive() or self.cdata_elem:
+        if any(self.inactive(t, a) for t, a, _ in self.stack):
             return
         for tag, _, text in self.stack:
             if tag in ('label', 'button'):
