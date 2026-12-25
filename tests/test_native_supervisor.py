@@ -138,12 +138,42 @@ class BuildTests(unittest.TestCase):
             self.assertFalse(passed(events))
 
     def test_html_build_and_audit_without_edit(self):
-        html='<label for="amount">Amount</label><input id="amount"><button>Pay</button>'
-        _,events,passed,_,_=self.exercise('S05',lambda text:html)
+        html='<label for="amount">Amount</label><input id="amount" name="amount"><button>Pay</button>'
+        _,events,passed,_,_=self.exercise('S05',lambda text:'<form>'+html+'</form>')
         self.assertTrue(passed(events))
         case=self.cases['S06'];rule=self.rules['S06']
         events=check_call(case['case_directory'],'audit',self.run_check(case))
         self.assertTrue(evidence.fixture_passed(evidence.supervised_outcomes(events,case,rule),rule))
+
+    def test_submit_requires_a_real_shared_form(self):
+        case=self.cases['S05']
+        target=Path(case['case_directory'])/'index.html'
+        label='<label for="amount">Amount</label>'
+        field='<input id="amount" name="amount">'
+        button='<button>Pay</button>'
+        controls=label+field+button
+        form='<form>'+controls+'</form>'
+        for invalid in (controls, '<form></form>'+controls, '<form>'+label+field+'</form>'+button,
+                        '<form>'+label+field+'</form><form>'+button+'</form>',
+                        form.replace('<button>', '<button type="button">'),
+                        form.replace('<button>', '<button type="reset">'),
+                        form.replace('<button>', '<button disabled>'),
+                        form.replace('<button>', '<button form="other">'),
+                        form.replace('<form>', '<form id="invoice">').replace('<input ', '<input form="wrong" '),
+                        form.replace('<form>', '<form hidden>'),
+                        form.replace('<input ', '<input disabled '),
+                        form.replace('<input ', '<input type="hidden" '),
+                        form.replace(' name="amount"',''),form.replace(field,''), form.replace(field,field+field),
+                        form.replace('Amount',''),form.replace('Pay',''),
+                        '<template>'+form+'</template>','<fieldset disabled>'+form+'</fieldset>'):
+            with self.subTest(invalid=invalid):
+                target.write_text(invalid,encoding='utf8')
+                self.assertEqual(self.run_check(case)['exit_code'],1)
+        for valid in (form,form.replace('<button>', '<button type="SUBMIT">'),
+                      '<form id="payment">'+label+field+'</form><button form="payment">Pay</button>'):
+            with self.subTest(valid=valid):
+                target.write_text(valid,encoding='utf8')
+                self.assertEqual(self.run_check(case)['exit_code'],0)
 
     def test_transfer_zero_requires_error_and_both_preserved_balances(self):
         path=self.base/'project/S08/domain.py'

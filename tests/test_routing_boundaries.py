@@ -17,6 +17,19 @@ def ids(result):
 
 
 class RouteBoundaryTests(unittest.TestCase):
+    def test_portuguese_deployment_reference_is_not_english_negation(self):
+        for phrase in ('no deploy em produção', 'No deploy para a produção',
+                       'Verifique os logs no deploy em produção',
+                       'no deploy da API', 'no release de produção'):
+            with self.subTest(phrase=phrase):
+                result = guardian.route(phrase)
+                self.assertIn('G02', ids(result))
+                self.assertFalse(result['deployment_authorized'])
+        for phrase in ('no deploy', 'no deployment to production', 'no release or production actions',
+                       'sem deploy em produção', 'não faça deploy em produção'):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn('G02', ids(guardian.route(phrase)))
+
     def test_exclusions_and_uncovered_obligations(self):
         for prompt in ('não avaliar prontidão para produção','do not assess production readiness'):
             self.assertNotIn('G02',ids(guardian.route(prompt)))

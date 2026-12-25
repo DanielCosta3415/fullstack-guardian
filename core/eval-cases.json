@@ -269,6 +269,8 @@
     {"id": "click_pt", "prompt": "Corrigir evento de clique do botão sem fila", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S18", "G01"], "risk": "low"},
     {"id": "click_en", "prompt": "Fix button click event without a queue", "must_include": ["S05"], "must_exclude": ["S10", "S11", "S18", "G01"], "risk": "low"},
     {"id": "duplicate_pt", "prompt": "Evento duplicado gera cobrança, não faça deploy", "must_include": ["S10", "S11", "S14", "G01"], "must_exclude": ["G02"], "risk": "high"},
-    {"id": "duplicate_en", "prompt": "Duplicate event caused a charge, do not deploy", "must_include": ["S10", "S11", "S14", "G01"], "must_exclude": ["G02"], "risk": "high"}
+    {"id": "duplicate_en", "prompt": "Duplicate event caused a charge, do not deploy", "must_include": ["S10", "S11", "S14", "G01"], "must_exclude": ["G02"], "risk": "high"},
+    {"id": "deploy_context_pt", "prompt": "No deploy em produção", "must_include": ["G02", "S20", "S23"], "must_exclude": [], "risk": "medium"},
+    {"id": "deploy_negative_en", "prompt": "No deployment to production", "must_include": [], "must_exclude": ["G02", "S20", "S23"], "risk": "low"}
   ]
 }

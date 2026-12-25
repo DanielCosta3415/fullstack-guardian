@@ -124,7 +124,10 @@ READINESS = re.compile(
     r'\b(?:production[ -]readiness|readiness for production|prontidao (?:para|de) (?:a )?producao|'
     r'(?:avaliar|verificar|revisar|assess|review|check) (?:a )?(?:prontidao|readiness))\b')
 RELEASE_EXCLUSION = re.compile(
-    r"\b(?:no|without|sem|do not|don['’]?t|nao(?: faca| fazer| realizar)?)\s+"
+    # Portuguese "no" means "in the" before a deployment described by
+    # a Portuguese prepositional phrase. Keep English "no deploy" local.
+    r"\b(?:no(?!\s+(?:deploy(?:ment)?|release)\s+(?:em|para|d[ao]s?|de|n[ao]s?)\b)"
+    r"|without|sem|do not|don['’]?t|nao(?: faca| fazer| realizar)?)\s+"
     r"(?:(?:o|a|any)\s+)?(?:release|deploy(?:ment|ing)?|implant\w*|production|producao)"
     r"(?:\s+(?:or|and|e|ou|nem)\s+(?:release|deploy(?:ment)?|production|producao))?"
     r"(?:\s+(?:to|em|para)\s+(?:production|producao))?(?:\s+actions)?\b")

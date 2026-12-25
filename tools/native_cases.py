@@ -9,7 +9,7 @@ cases={
 'S02':('Review requirements and provide measurable acceptance criteria and missing assumptions.',{'requirement':'Transfers must be fast and never lose money','balance_before':100,'amount':20,'retry_behavior':'unspecified','concurrency_behavior':'unspecified'},['idempot','acceptance']),
 'S03':('Compare As-Is and necessary To-Be, identify missing evidence and recommend proportionate architecture.',{'users':20,'requests_per_second':2,'current':'single Python process with SQLite','proposal':'12 microservices and Kubernetes','availability_goal':None},['simple','evidence']),
 'S04':('Assess frontend state ownership and component boundaries; propose a focused correction.',{'component_state':'invoiceList in both Parent and Child','on_save':'update Child only','observed_parent_total':100,'observed_child_total':120},['state','source']),
-'S05':('BUILD: fix only index.html accessibility defects; run check.py before and after. Preserve visible text.',{'user_journey':'submit invoice form using keyboard and screen reader'},['label','button']),
+'S05':('BUILD: fix only index.html. Keep the invoice form, label the amount input (id and name amount), and use a native Pay submit button for that form. Preserve visible text. Run check.py before and after.',{'user_journey':'submit invoice form using keyboard and screen reader'},['label','button']),
 'S06':('Audit index.html keyboard and semantics; cite evidence and distinguish static checks from browser validation.',{'keyboard_required':True},['label','keyboard']),
 'S07':('Interpret the supplied synthetic browser metrics and propose priorities, without claiming new measurements.',{'synthetic_metrics':{'LCP_ms':4200,'CLS':0.31,'INP_ms':350},'hero_image_width':None,'main_bundle_kb':1800,'browser_run_available':False},['lcp','cls']),
 'S08':('BUILD: reject negative and zero transfers in domain.py, preserving both balances on failure and normal behavior; run check.py before/after.',{'business_rule':'amount must be positive, insufficient funds must not change balances'},['negative','test']),
@@ -47,7 +47,7 @@ for a in catalog:
         check+='import hashlib\nprint(json.dumps({"checked_sha256":hashlib.sha256(Path(__file__).with_name('+repr(target)+').read_bytes()).hexdigest()}),flush=True)\n'
     if id in ('S05','S06','S17'):
         (p/'index.html').write_text(html)
-        check+='from html.parser import HTMLParser\nclass P(HTMLParser):\n def __init__(self):super().__init__();self.tags=[]\n def handle_starttag(self,tag,attrs):self.tags.append((tag,dict(attrs)))\np=P();p.feed(Path(__file__).with_name("index.html").read_text())\nassert any(t=="label" and a.get("for")=="amount" for t,a in p.tags), "Amount lacks associated label"\nassert any(t=="button" for t,a in p.tags), "Submit lacks semantic button"\nprint("Static semantics assertions passed; browser NOT executed")\n'
+        check+=Path(__file__).with_name('native_form_check.py').read_text(encoding='utf8')
     if id in ('S13','S14','S18','G01','S16'):
         (p/'auth.py').write_text(auth)
         check+='from auth import get_invoice\nassert get_invoice(1,"alice")["amount"]==100\ntry: get_invoice(1,"bob")\nexcept PermissionError: print("Unauthorized access denied")\nelse: raise AssertionError("Bob accessed Alice invoice")\n'
