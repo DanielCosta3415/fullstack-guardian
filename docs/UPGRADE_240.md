@@ -1,4 +1,10 @@
-# Guardian 2.4.1 | Guia de migração e verificação
+# Guardian 2.4.2 | Guia de migração e verificação
+
+Na versão 2.4.2, use `scripts\Guardian.cmd` para validar os perfis no
+Windows ou acrescente `-Browser` para verificar o navegador. O inicializador
+respeita a política de execução. A suíte preserva as variáveis vazias do Git
+ao simular o ambiente. Verifique novamente a assinatura e o SHA-256 do ZIP.
+O pacote usa entradas sem compressão para evitar diferenças entre plataformas.
 
 Na atualização da 2.4.0, confirme que “no deploy em produção” inclui G02 e
 que “no deployment to production” preserva a exclusão. O exercício S05 exige
@@ -129,8 +135,8 @@ as notas históricas intactas e a publicação separada do número de versão.
 
 ```sh
 python -B tools/build_release.py
-python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.1.zip
-python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.1.zip --require-sha256 DIGEST_VERIFICADO
+python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.2.zip
+python -B tools/verify_distribution.py --archive dist/fullstack-guardian-2.4.2.zip --require-sha256 DIGEST_VERIFICADO
 ```
 
 O modo sem `--archive` constrói um ZIP temporário. Com arquivo explícito, o

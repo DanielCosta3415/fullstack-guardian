@@ -10,7 +10,20 @@ python -B tools/guardian_browser_checks.py --run --out work/browser-checks-new
 python -B -m unittest tests.test_browser_checks -v
 ```
 
-The runtime discovers Node and the existing Codex runtime's Playwright package.
+### Windows 2.4.2
+
+From the extracted package or installed runtime, use `scripts\Guardian.cmd`
+for the 39-role preview or `scripts\Guardian.cmd -Browser` to run the trusted
+fixtures. The launcher locates PowerShell 7 in Program Files, on PATH or in
+the selected Codex desktop runtime. It needs Python 3.11+ on PATH, via the
+Python launcher or alongside the bundled PowerShell. It never sets execution
+policy. A denied script remains blocked. Use the Python commands above if
+the local policy does not permit scripts.
+
+The browser check looks for the paired Node and Playwright in the selected
+Codex WindowsApps package, then alongside the running packaged Python.
+The existing Codex cache layout and Node on PATH remain supported.
+No junction, fixed package version or hard-coded user directory is required.
 It does not install npm packages or browsers. Missing dependencies, launch failure,
 denied loopback, timeout, unknown checks and fixture errors stay blocked. The
 installed Chrome or Edge channel is used when present on Windows; otherwise the

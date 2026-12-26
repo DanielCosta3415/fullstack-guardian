@@ -19,7 +19,7 @@ from tools import guardian_domain_native as native
 class DomainNativeTests(unittest.TestCase):
     def test_ui_job_assignment_failure_never_releases_fixture_gate(self):
         process = Mock(); process.poll.return_value = None
-        with patch.dict(os.environ, {'NODE_OPTIONS':'--require=untrusted.js', 'NODE_PATH':'untrusted',
+        with patch.object(native.os, 'environ', {**os.environ, 'NODE_OPTIONS':'--require=untrusted.js', 'NODE_PATH':'untrusted',
                                    'NODE_V8_COVERAGE':'outside', 'NODE_COMPILE_CACHE':'outside-cache'}), \
              patch.object(native, '_WINDOWS', True), \
              patch.object(native.subprocess, 'CREATE_NEW_PROCESS_GROUP', 512, create=True), \

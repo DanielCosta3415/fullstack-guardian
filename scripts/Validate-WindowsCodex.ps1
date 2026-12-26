@@ -3,6 +3,7 @@
 # Example quota-consuming: powershell -File scripts/Validate-WindowsCodex.ps1 -RunNative -Out C:\Temp\guardian-native-new
 
 param(
+    [switch]$Browser,
     [switch]$RunNative,
     [string]$Out,
     [switch]$IncludePacks,
@@ -17,6 +18,14 @@ $pythonExecutable = $guardianPython.Executable
 $arguments = $guardianPython.Prefix
 Push-Location $root
 try {
+    if ($Browser) {
+        if ($RunNative) { throw 'Choose either -Browser or -RunNative.' }
+        $report = Join-Path ([IO.Path]::GetTempPath()) ('guardian-browser-' + [guid]::NewGuid().ToString('N'))
+        & $pythonExecutable @arguments tools/guardian_browser_checks.py --run --out $report
+        if ($LASTEXITCODE -ne 0) { throw "Browser verification failed. See $report" }
+        Write-Output "Report $report\report.json"
+        return
+    }
     & $pythonExecutable @arguments tools/guardian_registry.py validate
     if ($LASTEXITCODE -ne 0) { throw 'Registry validation failed' }
     & $pythonExecutable @arguments tools/guardian_platform.py security-lint

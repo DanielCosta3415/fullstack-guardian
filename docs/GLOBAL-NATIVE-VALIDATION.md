@@ -1,4 +1,4 @@
-# Existing global native profile validation — 2.4.1
+# Existing global native profile validation — 2.4.2
 
 The default native harness installs a disposable project runtime. Its 39-role
 result proves that project installation, not global profile discovery.

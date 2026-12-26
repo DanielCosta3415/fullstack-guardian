@@ -1,6 +1,6 @@
 # Generated catalog
 
-Version: 2.4.1
+Version: 2.4.2
 
 Availability is not installation, native loading, or correctness. Model policy inherits by default.
 

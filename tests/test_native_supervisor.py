@@ -116,7 +116,7 @@ class BuildTests(unittest.TestCase):
         rows=[{'type':'session_meta','payload':meta}]+[{'type':'response_item','payload':e} for e in events]
         rows.append({'type':'event_msg','payload':{'type':'task_complete'}})
         (sessions/'example.jsonl').write_text('\n'.join(map(json.dumps,rows)))
-        with patch.dict(harness.os.environ,{'CODEX_HOME':str(self.base)}):
+        with patch.object(harness.os, 'environ', {**harness.os.environ, 'CODEX_HOME':str(self.base)}):
             summary=harness.extract('parent',self.base,[role],cases=[case],criteria=self.rules)
         self.assertEqual(summary['verified'],1)
         receipt=local.read_json(self.base/'native-results.json')[0]['build_evidence']

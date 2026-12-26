@@ -1,7 +1,11 @@
-# Full-Stack Engineering Guardian — 2.4.1
+# Full-Stack Engineering Guardian — 2.4.2
 
-Source candidate only. See the [2.4 migration and verification guide](docs/UPGRADE_240.md).
+See the [2.4 migration and verification guide](docs/UPGRADE_240.md).
 The source version does not imply publication, installation or successful native execution.
+
+On Windows, run `scripts\Guardian.cmd` for a quota-free PowerShell 7 preview
+or `scripts\Guardian.cmd -Browser` for the opt-in local browser checks.
+See [Windows prerequisites and discovery](docs/BROWSER_CHECKS.md).
 
 29 core engineering roles, 21 operational skills, 132 taxonomy capabilities and ten optional specialist packs. Version identity alone never authorizes publication; release acceptance is pinned to actual tests and the selected operator policy.
 

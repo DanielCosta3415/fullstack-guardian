@@ -83,11 +83,11 @@ class MaintenanceTests(unittest.TestCase):
         first, second = self.base / 'codex-one', self.base / 'codex-two'
         shared = self.base / '.agents/skills'
         with patch.object(Path, 'home', return_value=self.base):
-            with patch.dict(os.environ, {'CODEX_HOME': str(first)}):
+            with patch.object(os, 'environ', {**os.environ, 'CODEX_HOME': str(first)}):
                 c, skills, runtime, instruction, _ = inst.locations('user', None)
             self.assertEqual(skills, shared)
             with maintenance_locks((c, skills, runtime, instruction.parent), 'first-install'):
-                with patch.dict(os.environ, {'CODEX_HOME': str(second)}):
+                with patch.object(os, 'environ', {**os.environ, 'CODEX_HOME': str(second)}):
                     with self.assertRaises(ValueError):
                         inst.lifecycle('user', None, apply=True)
                 self.assertFalse((second / 'guardian-install.json').exists())

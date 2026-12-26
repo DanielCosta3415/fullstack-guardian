@@ -1,6 +1,6 @@
 {
   "name": "fullstack-guardian",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "Guardian engineering coordination with verifiable contracts, supervised execution and preserving installation.",
   "author": {
     "name": "Daniel Lopes da Costa"

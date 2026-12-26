@@ -15,6 +15,29 @@ def observation():
 
 
 class BrowserChecksTests(unittest.TestCase):
+    def test_windows_runtime_requires_complete_matching_package(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cache = Path(temp)
+            apps = cache/'WindowsApps'
+            package = apps/'OpenAI.CodexPrimaryRuntime.v1_1.0_x64__3k8sg7r9htsxt'
+            deps = package/'dependencies'
+            node = deps/'node/bin/node.exe'
+            module = deps/'node/node_modules/playwright'
+            node.parent.mkdir(parents=True)
+            node.touch()
+            module.mkdir(parents=True)
+            (module/'package.json').touch()
+            marker = cache/'selected-framework'
+            marker.write_text(str(package), encoding='utf8')
+            python = cache/'python.exe'
+            self.assertIsNone(b.windows_runtime(cache, apps, python))
+            (module/'index.js').touch()
+            self.assertEqual(b.windows_runtime(cache, apps, python), (str(node), module))
+            self.assertIsNone(b.windows_runtime(cache, cache/'other', python))
+            marker.write_text(str(cache/'bad'), encoding='utf8')
+            self.assertIsNone(b.windows_runtime(cache, apps, python))
+            self.assertEqual(b.windows_runtime(cache, apps, deps/'python/python.exe'), (str(node), module))
+
     def test_preview_does_not_execute_tools_or_claim_browser(self):
         with patch.object(b, 'execute', side_effect=AssertionError('No processes')):
             result = b.preview()

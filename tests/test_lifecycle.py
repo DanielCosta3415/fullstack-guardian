@@ -67,7 +67,7 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaises(ValueError): inst.policy_bytes(inst.START.encode(),inst.SOURCE/'global/AGENTS.md')
     def test_codex_home_and_explicit_home(self):
         with tempfile.TemporaryDirectory() as t:
-            with patch.dict('os.environ',{'CODEX_HOME':str(Path(t).resolve()/'custom')}):
+            with patch.object(inst.os, 'environ', {**inst.os.environ, 'CODEX_HOME':str(Path(t).resolve()/'custom')}):
                 self.assertEqual(inst.locations('user',None)[0],Path(t).resolve()/'custom')
                 self.assertEqual(inst.locations('user',Path(t).resolve())[0],Path(t).resolve()/'.codex')
     def test_path_symlink_rejected(self):

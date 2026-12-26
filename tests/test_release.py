@@ -5,6 +5,16 @@ spec=importlib.util.spec_from_file_location('guardian_release_builder',BASE/'too
 builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
 
 class ReleaseTests(unittest.TestCase):
+    def test_portable_archive_metadata(self):
+        if not (BASE/'plugin.json').exists():self.skipTest('Source-package metadata only')
+        with tempfile.TemporaryDirectory() as temp:
+            archive = builder.build(temp)['archive']
+            with zipfile.ZipFile(archive) as z:
+                self.assertTrue(any(n.endswith('/scripts/Guardian.cmd') for n in z.namelist()))
+                for entry in z.infolist():
+                    self.assertEqual(entry.create_system, 3)
+                    self.assertEqual(entry.compress_type, zipfile.ZIP_STORED)
+
     def test_generated_catalog_matches_current_metadata(self):
         if not (BASE/'plugin.json').exists():self.skipTest('Source-package metadata only')
         from tools.generate_catalog_docs import render

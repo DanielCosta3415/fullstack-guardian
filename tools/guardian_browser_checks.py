@@ -6,8 +6,10 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
+import sys
 try:
     from .guardian_runtime import terminate_tree
 except ImportError:
@@ -58,9 +60,34 @@ def preview():
             'requirement': 'Installed Node and trusted runtime Playwright; no automatic downloads.'}
 
 
+def windows_runtime(cache, apps, python):
+    """Only use an installed Codex WindowsApps package, never project node_modules."""
+    roots = []
+    try:
+        roots.append(Path((cache/'selected-framework').read_text(encoding='utf-8-sig').strip()))
+    except (OSError, UnicodeError):
+        pass
+    if len(python.parents) >= 3:
+        roots.append(python.parents[2])
+    for root in roots:
+        if root.parent != apps or not re.fullmatch(
+                r'openai\.codexprimaryruntime\.[a-z0-9._-]+__3k8sg7r9htsxt', root.name, re.I):
+            continue
+        node_dir = root/'dependencies/node'
+        node = node_dir/'bin/node.exe'
+        module = node_dir/'node_modules/playwright'
+        if all(f.is_file() for f in (node, module/'package.json', module/'index.js')):
+            return str(node), module
+    return None
+
+
 def dependency():
-    node = shutil.which('node')
-    module = Path.home()/'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'
+    cache = Path.home()/'.cache/codex-runtimes/codex-primary-runtime'
+    runtime = None
+    if os.name == 'nt':
+        apps = Path(os.environ.get('ProgramW6432') or os.environ.get('ProgramFiles', 'C:/Program Files'))/'WindowsApps'
+        runtime = windows_runtime(cache, apps, Path(sys.executable))
+    node, module = runtime or (shutil.which('node'), cache/'dependencies/node/node_modules/playwright')
     if not node or not (module/'package.json').is_file() or not (module/'index.js').is_file():
         return None
     channel = 'bundled'

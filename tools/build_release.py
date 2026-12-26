@@ -57,16 +57,20 @@ def build(destination, root=ROOT):
     archive = destination / f'fullstack-guardian-{version}.zip'
     manifest_bytes = (json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode('utf8')
     prefix = f'fullstack-guardian-{version}/'
-    with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+    # Keep the reviewed Windows artifact identical to the Linux attestation
+    # across different host defaults and zlib builds.
+    with zipfile.ZipFile(archive,'w',zipfile.ZIP_STORED) as z:
         for p, row in zip(files, manifest['files']):
             content = p.read_bytes()
             if hashlib.sha256(content).hexdigest() != row['sha256']:
                 raise ValueError('Source changed during packaging: ' + row['path'])
             info = zipfile.ZipInfo(prefix+p.relative_to(root).as_posix(),(2026,1,1,0,0,0))
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
             info.external_attr = (0o100755 if p.name=='install.sh' else 0o100644) << 16
             z.writestr(info,content)
-        info=zipfile.ZipInfo(prefix+'MANIFEST.sha256.json',(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+        info=zipfile.ZipInfo(prefix+'MANIFEST.sha256.json',(2026,1,1,0,0,0))
+        info.create_system = 3
+        info.external_attr = 0o100644 << 16
         z.writestr(info,manifest_bytes)
     (destination/'MANIFEST.sha256.json').write_bytes(manifest_bytes)
     hashes=''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in (archive,destination/'MANIFEST.sha256.json'))

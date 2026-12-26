@@ -28,16 +28,41 @@ class DistributionHardeningTests(unittest.TestCase):
         self.assertRegex(lock['commit'],r'^[0-9a-f]{40}$')
         for x in lock['profiles']:self.assertRegex(x['sha256'],r'^[0-9a-f]{64}$')
 
-    @unittest.skipUnless(os.name=='nt' and shutil.which('powershell'),'Windows PowerShell required')
+    @unittest.skipUnless(os.name == 'nt', 'Windows required')
     def test_invalid_py_launcher_falls_back_to_existing_python(self):
+        # Resolve the host before adding test executables. Never retry a denied script.
+        pwsh = shutil.which('pwsh.exe')
+        shell = pwsh or shutil.which('powershell.exe')
+        if not shell:
+            self.skipTest('PowerShell required')
+        helper = BASE / 'scripts/Find-GuardianPython.ps1'
+        load = "$ErrorActionPreference='Stop'; "
+        if pwsh:
+            load += "if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Expected PowerShell 7+' }; "
+        load += ". '" + str(helper).replace("'", "''") + "'; "
+        argv = [shell, '-NoProfile', '-NonInteractive', '-Command']
         with tempfile.TemporaryDirectory() as t:
-            folder=Path(t).resolve();(folder/'py.cmd').write_text('@exit /b 7\n')
-            env=os.environ.copy();env['PATH']=str(folder)+os.pathsep+str(Path(sys.executable).parent)+os.pathsep+env.get('PATH','')
-            helper=BASE/'scripts/Find-GuardianPython.ps1'
-            command=". '"+str(helper).replace("'","''")+"'; $p=Find-GuardianPython; & $p.Executable @($p.Prefix) -c 'import sys;print(sys.version_info.major)'"
-            p=subprocess.run(['powershell','-NoProfile','-Command',command],capture_output=True,text=True,env=env,timeout=30)
-            self.assertEqual(p.returncode,0,p.stderr)
-            self.assertEqual(p.stdout.strip(),'3')
+            folder = Path(t).resolve()
+            (folder / 'py.cmd').write_text('@echo tried>"%~dp0py.tried"\n@exit /b 7\n', encoding='ascii')
+            env = os.environ.copy()
+            env['PATH'] = os.pathsep.join([str(folder), str(Path(sys.executable).parent), env.get('PATH', '')])
+            command = (load + "$p=Find-GuardianPython; & $p.Executable @($p.Prefix) "
+                       "-c 'import sys;print(sys.version_info.major);sys.exit(sys.version_info < (3,11))'; "
+                       "exit $LASTEXITCODE")
+            p = subprocess.run([*argv, command], capture_output=True, text=True, env=env, timeout=30)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertTrue((folder / 'py.tried').is_file(), 'Broken py launcher was not exercised')
+            self.assertEqual(p.stdout.strip(), '3')
+
+            # With no usable interpreter, the helper must fail explicitly.
+            env['PATH'] = str(folder)
+            for name in ('python.cmd', 'python3.cmd'):
+                (folder / name).write_text('@exit /b 7\n', encoding='ascii')
+            negative = (load + "try { $null=Find-GuardianPython -PathOnly } catch { "
+                        "if ($_.Exception.Message.StartsWith('Python 3.11+ not found')) { exit 23 }; "
+                        "throw }; exit 0")
+            p = subprocess.run([*argv, negative], capture_output=True, text=True, env=env, timeout=30)
+            self.assertEqual(p.returncode, 23, p.stderr)
 
     def test_release_package_includes_shared_launcher_and_notices(self):
         if not (BASE/'plugin.json').exists():self.skipTest('source only')

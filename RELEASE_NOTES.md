@@ -1,3 +1,16 @@
+# 2.4.2 maintenance release - Windows test isolation and portable runtime discovery
+
+- Preserve empty environment values inherited by Git across five test mocks.
+- Prefer PowerShell 7 in the interpreter fallback regression and check both
+  the broken Python launcher and the absence of a usable interpreter.
+- Add scripts/Guardian.cmd for a local Windows preview or an explicit browser
+  check. Locate installed Codex dependencies without installing software,
+  changing execution policy, editing persistent PATH or creating junctions.
+- Preserve existing installer timeouts. Previous workarounds outside Guardian
+  remain user-owned and are not removed by an update.
+- Store ZIP entries with fixed Unix metadata and without compression to
+  reproduce the same bytes across Windows and Linux builds.
+
 # 2.4.1 candidate — deployment routing and invoice form verification
 
 - Route Portuguese deployment references such as “no deploy em produção” to G02.
