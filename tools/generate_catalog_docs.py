@@ -59,6 +59,16 @@ def render(root=ROOT):
         'sem garantir que ele esteja disponível ou autorizado na sua sessão.',
         '',
     ]
+    lines.extend([
+        '<details>',
+        '<summary>Recebeu um identificador? Consulte o índice de nomes</summary>',
+        '',
+        '| Identificador técnico | Nome profissional |',
+        '|---|---|',
+    ])
+    for name, title in sorted(titles.items()):
+        lines.append(f'| {name} | {title} |')
+    lines.extend(['', '</details>', ''])
     for kind, heading in [('core', 'Perfis centrais'), ('optional', 'Especialistas opcionais')]:
         lines.extend(['### ' + heading, ''])
         if kind == 'optional':

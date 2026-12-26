@@ -12,6 +12,53 @@ Cada ficha mostra o nome que você vê no Codex e o identificador que aparece no
 
 **Como ler a ficha?** Os modos descrevem o trabalho permitido pelo contrato. Uma capacidade é algo que o papel precisa saber fazer. Uma necessidade de ferramenta descreve um recurso, sem garantir que ele esteja disponível ou autorizado na sua sessão.
 
+<details>
+<summary>Recebeu um identificador? Consulte o índice de nomes</summary>
+
+| Identificador técnico | Nome profissional |
+|---|---|
+| guardian_ai_assurance | Especialista em Qualidade e Riscos de IA |
+| guardian_api_contract_specialist | Especialista em Contratos de API |
+| guardian_api_integration | Especialista em Integração de APIs |
+| guardian_appsec | Especialista em Segurança de Aplicações |
+| guardian_backend_domain | Engenheiro Back-End e Especialista de Domínio |
+| guardian_backend_qa | Engenheiro de Qualidade Back-End |
+| guardian_browser_accessibility_specialist | Especialista em Navegador e Acessibilidade |
+| guardian_cloud_infrastructure_specialist | Especialista em Infraestrutura Cloud |
+| guardian_cloud_platform | Engenheiro de Plataforma e Infraestrutura Cloud |
+| guardian_cloud_supply_security | Especialista em Segurança Cloud e Cadeia de Fornecimento de Software |
+| guardian_contract_test_specialist | Especialista em Testes de Contratos |
+| guardian_data_governance | Especialista em Governança de Dados |
+| guardian_data_migration_specialist | Especialista em Migração de Dados |
+| guardian_database_transactions | Especialista em Bancos de Dados e Transações |
+| guardian_devsecops | Engenheiro DevSecOps |
+| guardian_distributed_concurrency | Especialista em Concorrência e Sistemas Distribuídos |
+| guardian_dotnet_runtime_specialist | Especialista em Runtime .NET e ASP.NET Core |
+| guardian_engineering_orchestrator | Orquestrador de Engenharia |
+| guardian_frontend_architect | Arquiteto Front-End |
+| guardian_frontend_engineer | Engenheiro Front-End |
+| guardian_frontend_qa | Engenheiro de Qualidade Front-End |
+| guardian_governance_finops | Especialista em Governança e FinOps |
+| guardian_iam_privacy | Especialista em Identidade, Acesso e Privacidade |
+| guardian_independent_auditor | Auditor Independente |
+| guardian_maintainability | Especialista em Manutenibilidade e Evolução de Software |
+| guardian_observability | Especialista em Observabilidade |
+| guardian_payment_reliability_specialist | Especialista em Confiabilidade de Pagamentos |
+| guardian_performance_capacity | Especialista em Desempenho e Capacidade |
+| guardian_product_discovery | Especialista em Descoberta de Produto |
+| guardian_quality_architect | Arquiteto de Qualidade |
+| guardian_rag_llm_specialist | Especialista em RAG e LLM |
+| guardian_release_auditor | Auditor de Prontidão para Liberação |
+| guardian_requirements_engineer | Engenheiro de Requisitos |
+| guardian_solutions_architect | Arquiteto de Soluções |
+| guardian_sre_resilience | Engenheiro de Confiabilidade e Resiliência — SRE |
+| guardian_threat_model_specialist | Especialista em Modelagem de Ameaças |
+| guardian_ux_accessibility | Especialista em UX e Acessibilidade |
+| guardian_web_performance | Especialista em Desempenho Web |
+| guardian_windows_powershell_specialist | Especialista em Windows e PowerShell |
+
+</details>
+
 ### Perfis centrais
 
 <details>

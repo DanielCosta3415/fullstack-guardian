@@ -95,7 +95,9 @@ class DocumentationTests(unittest.TestCase):
     def test_catalog_cards_cover_every_profile(self):
         catalog = (ROOT / 'docs/CATALOG.md').read_text(encoding='utf8')
         profiles = json.loads((ROOT / 'core/contracts-catalog-v1.json').read_text(encoding='utf8'))
-        cards = re.findall(r'<details>(.*?)</details>', catalog, re.S)
+        index, *cards = re.findall(r'<details>(.*?)</details>', catalog, re.S)
+        self.assertIn('| Identificador técnico | Nome profissional |', index)
+        self.assertEqual(index.count('| guardian_'), len(profiles['records']))
         self.assertEqual(len(cards), len(profiles['records']))
         for record in profiles['records']:
             matching = [c for c in cards if f"`{record['name']}`" in c]
