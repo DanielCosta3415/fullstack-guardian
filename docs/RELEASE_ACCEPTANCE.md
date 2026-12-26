@@ -1,6 +1,10 @@
 # Release acceptance and global rollout
 
-Version 2.2.1 requires explicit release acceptance. A successful package build or a
+**O que falta para publicar uma versão?** Fixe a revisão, o ZIP e a política. Se o conteúdo mudar após os testes, identifique as evidências invalidadas e refaça as verificações afetadas. Um ZIP preparado localmente não representa uma publicação.
+
+[Guia por função](GUIA.md)
+
+Every candidate requires explicit acceptance for its exact revision. A successful package build or a
 local AI review does not promote it to stable. Pin every acceptance result to
 the final commit and exact ZIP. A version/manifests change creates a new commit
 and invalidates earlier revision-specific release evidence.

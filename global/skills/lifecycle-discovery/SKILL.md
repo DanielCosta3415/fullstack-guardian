@@ -5,6 +5,11 @@ description: "Understand problem, users and viability as part of the engineering
 
 # discovery lifecycle workflow
 
+**Exemplo de uso.** Por que as pessoas abandonam o cadastro?
+
+Uma resposta útil para esse exemplo inclui hipótese mensurável, grupo afetado e dados que faltam. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped discovery work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

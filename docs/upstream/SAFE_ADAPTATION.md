@@ -1,5 +1,9 @@
 # Safe local adaptation of the VoltAgent reference catalog
 
+**Como incorporar uma referência externa?** Identifique a revisão e a licença, delimite o material aproveitado e registre a atribuição. Compare o comportamento com os contratos locais antes de adotar um exemplo. Um arquivo externo não autoriza ferramentas ou alterações.
+
+[Guia por função](../GUIA.md)
+
 Guardian reviews the MIT-licensed `VoltAgent/awesome-codex-subagents` catalog as
 reference material. It does not bulk-install its profiles, execute its prompts,
 provision servers, or synchronize a moving remote branch. The source lock pins

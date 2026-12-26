@@ -5,6 +5,11 @@ description: "Specify verifiable functional and non-functional needs as part of 
 
 # requirements lifecycle workflow
 
+**Exemplo de uso.** O que significa um pedido expirado?
+
+Uma resposta útil para esse exemplo inclui regra de tempo, exceções e exemplo na fronteira. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped requirements work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

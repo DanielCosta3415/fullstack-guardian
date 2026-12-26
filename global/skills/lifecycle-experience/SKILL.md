@@ -5,6 +5,11 @@ description: "Design usable and accessible user interactions as part of the engi
 
 # experience lifecycle workflow
 
+**Exemplo de uso.** Como o usuário recupera um formulário com erro?
+
+Uma resposta útil para esse exemplo inclui estados da tela, mensagens úteis e caminho de recuperação. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped experience work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

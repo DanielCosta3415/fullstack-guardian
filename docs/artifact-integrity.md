@@ -1,5 +1,9 @@
 # Artifact identity and scope checks
 
+**O patch revisado é o que será integrado?** Uma edição posterior pode alterar permissões ou o índice Git mesmo sem mudar o texto exibido. Compare o estado completo antes de aceitar a entrega. Se houver divergência, refaça a revisão do artefato atual.
+
+[Guia por função](GUIA.md)
+
 The supervisor seals a versioned semantic snapshot of each private checkout:
 
 - SHA-256 of every regular working-tree file, including ignored files;

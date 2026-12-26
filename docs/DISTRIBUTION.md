@@ -1,37 +1,96 @@
-# Distribuição, instalação e manutenção
+# Instalar, conferir e remover o Guardian
 
-O repositório público e as releases são os canais de distribuição. O marketplace local aponta para o pacote na raiz do repositório. Isso não significa publicação na loja pública universal de plugins.
+[Início](../README.md) · [Guia por função](GUIA.md) · [Diagnóstico](../SUPPORT.md) · [Mapa interativo](atlas/instalacao.html)
 
-## Fluxo do usuário
+## Escolha um destino
 
-Adicione `DanielCosta3415/fullstack-guardian` como marketplace GitHub, instale `fullstack-guardian` e execute setup. A skill deve encontrar o instalador dentro do plugin, diagnosticar o ambiente, simular, resolver conflitos preservando personalizações, aplicar e executar doctor. Não precisa clonar um segundo repositório. Como alternativa, extraia o ZIP da release e execute o instalador.
+| Quero… | Escopo | Onde ficam os arquivos por padrão |
+|---|---|---|
+| Explorar a ferramenta | Nenhuma instalação | Rode `python tools/guardian.py validate` na pasta do código |
+| Usar apenas em um projeto existente | `--project ../meu-projeto` | `.guardian/`, `.codex/`, `.agents/skills/` e o bloco de instruções em `AGENTS.md` do projeto |
+| Usar na minha conta | `--user` | `~/.codex/guardian-system/`, `~/.codex/agents/`, `~/.agents/skills/` e instruções em `~/.codex/AGENTS.md` |
 
-A disponibilidade do controle de marketplace depende do cliente e das políticas da organização. Consulte a [documentação oficial de plugins](https://developers.openai.com/plugins/build/plugins). A [documentação de subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents) descreve a execução nativa. O instalador não habilita ferramentas ausentes nem contorna políticas.
+Escolha uma linha. A instalação por projeto cria arquivos que o Git pode detectar. Revise a política da equipe antes de compartilhá-los. A instalação na conta pode afetar outros projetos. Preserve uma cópia das personalizações existentes.
 
-## Contrato do instalador
+## Obter o código e preparar o terminal
 
-- `--user`: integração para a conta; `--project CAMINHO`: integração em um projeto.
-- `--home CAMINHO`: diretório home alternativo (Codex em CAMINHO/.codex e skills em CAMINHO/.agents/skills) para diagnóstico ou instalação isolada.
-- Sem `--apply`, apenas plano e diagnóstico.
-- `--update`, `--uninstall` e `--rollback`: manutenção baseada no recibo existente.
-- `--adopt`: adoção explícita de legado idêntico; divergências continuam protegidas.
-- `--doctor`: confere integridade e configuração; não comprova execução do modelo.
-- Recibo: `guardian-install.json` na raiz Codex escolhida. Preserve os backups informados.
+Use o ZIP de uma release revisada ou um checkout Git. Para reproduzir a base 2.4.3 pelo Git, use os comandos abaixo. Para avaliar alterações ainda não publicadas, use a pasta da revisão em análise.
 
-Revise o plano antes de aplicar. Alterações locais posteriores são protegidas por verificações de integridade. Não remova backups para resolver conflitos; compare arquivos e preserve as personalizações deliberadamente.
+```sh
+git clone --branch v2.4.3 --depth 1 https://github.com/DanielCosta3415/fullstack-guardian.git
+cd fullstack-guardian
+python --version
+python install.py --help
+```
 
-## Requisitos
+O núcleo usa Python 3.11+ e a biblioteca padrão. Não exige `pip install`. Ferramentas das aplicações analisadas são independentes. No Windows, tente `py -3 --version` se o lançador existir. Em macOS ou Linux, experimente `python3 --version`. Use o mesmo interpretador nos comandos seguintes. Para verificar código e revisões, tenha Git no PATH.
 
-Python 3.11+; Codex compatível com agentes personalizados, skills e delegação; execução local; permissões para gravar na raiz escolhida. Ferramentas das stacks dos projetos são instaladas separadamente. Sem runtime embutido, bibliotecas externas obrigatórias, modelo fixo ou credenciais compartilhadas.
+**Pelo plugin.** Se seu cliente e sua organização oferecem marketplace por GitHub, adicione `DanielCosta3415/fullstack-guardian`, instale `fullstack-guardian` e invoque `setup`. A skill usa o instalador incluído. Não é necessário baixar outra cópia. Remover o plugin não desinstala a integração criada pelo instalador. Consulte [plugins](https://developers.openai.com/plugins/build/plugins) e [subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents).
 
-Os lançadores apenas localizam Python e repassam argumentos ao instalador. Windows: `powershell -File installer/Install.ps1 --user`. Linux/macOS: `bash install.sh --user`. Se a política de execução do Windows bloquear scripts, use `py -3 install.py --user`; não é necessário relaxar a política global.
+## Simular antes de aplicar
 
-## Processo de release
+Execute os exemplos a partir da raiz da distribuição. Substitua `../meu-projeto` por uma pasta **existente, diferente da raiz do Guardian**. Use aspas se houver espaços.
 
-Execute unitários, validate, eval, testes isolados de instalação e empacotamento. Inspecione a lista e o scanner do pacote; confirme que não há credenciais, caminhos pessoais, sessões ou logs brutos. Publique o ZIP e SHA-256 da mesma revisão Git. A CI roda em três sistemas e três versões de Python. Os workflows de release preparam artefatos; publicação é uma ação explícita do mantenedor.
+```sh
+python install.py --project "../meu-projeto"
+```
 
-As ações oficiais do GitHub estão fixadas pelos SHAs resolvidos dos respectivos tags em 2026-10-14. Atualizações devem rever upstream e executar novamente os checks.
+O resumo tem `operation`, `apply`, `changes` e `files`. Confira `apply: false` e a operação. O número de arquivos varia com a revisão. Se o instalador bloquear um conflito, compare os arquivos antes de tentar novamente. `--adopt` serve para legado idêntico e revisado, sem autorizar a substituição de arquivos divergentes.
 
-## Privacidade
+Apenas após conferir o destino e o plano, efetive a instalação escolhida.
 
-O instalador e roteador são locais; não fazem telemetria. O uso normal do Codex segue as configurações e políticas da conta. Testes nativos opt-in usam o Codex autenticado do usuário e consomem quota. Não publique resultados com informações de projetos privados.
+```sh
+python install.py --project "../meu-projeto" --apply
+```
+
+Para a conta, substitua `--project "../meu-projeto"` por `--user` em todas as etapas, incluindo o diagnóstico. Os lançadores `powershell -File installer/Install.ps1 --user` e `bash install.sh --user` também simulam por padrão. Se a política local bloquear um script, use o instalador Python permitido pela organização. Preserve a política de execução.
+
+<a id="conferir-a-instalacao"></a>
+
+## Conferir a instalação
+
+```sh
+python install.py --project "../meu-projeto" --doctor
+```
+
+- **Recibo ausente**. Verifique se está usando a mesma conta, pasta e escopo da instalação.
+- **Arquivos alterados**. Confira o caminho indicado e guarde a edição local. Não apague o recibo para forçar a operação.
+- **`verified_files` e `warnings`**. Confira os avisos de configuração mesmo com saída bem-sucedida. O diagnóstico compara os arquivos gerenciados e a política esperada.
+- **`native_loading: NOT_VERIFIED`**. Esse é o limite do diagnóstico local. Abra uma nova conversa no projeto e confira o inventário real do cliente. Para evidência de execução, siga a [validação nativa](GLOBAL-NATIVE-VALIDATION.md).
+
+## Adicionar uma especialidade
+
+Os dez pacotes são opcionais. Exemplo para uma equipe que precisa do especialista .NET em um projeto já configurado. Primeiro veja a prévia.
+
+```sh
+python tools/guardian_packs.py install --pack dotnet --project "../meu-projeto"
+```
+
+Acrescente `--apply` só após a revisão. O mesmo utilitário aceita `update`, `rollback` e `uninstall` em lugar de `install`. Verifique os perfis do cliente numa nova sessão. A presença da pasta `packs/` ou um plano com 39 nomes não estabelece disponibilidade.
+
+**Atenção ao destino alternativo.** Com `--user`, o `--home` de `install.py` recebe a pasta da conta. O de `guardian_packs.py` recebe a pasta Codex exata. Para a conta de teste `../ensaio`, seriam `../ensaio` e `../ensaio/.codex`, respectivamente. Se `CODEX_HOME` estiver definido e não houver `--home` explícito no instalador, a raiz Codex muda, mas as skills continuam na pasta da conta.
+
+## Atualizar ou desfazer
+
+Mantenha o recibo `guardian-install.json` e os backups em `guardian-backups/` na raiz Codex escolhida. Simule **somente uma** operação com o mesmo destino usado na instalação.
+
+| Objetivo | Comando de prévia para conta | Depois de aplicar |
+|---|---|---|
+| Atualizar a partir da revisão desejada | `python install.py --user --update` | Execute `--doctor` e revise pacotes opcionais separadamente |
+| Voltar à transação anterior registrada | `python install.py --user --rollback` | Verifique o estado anterior e o recibo, se existir |
+| Remover arquivos gerenciados | `python install.py --user --uninstall` | Verifique o que foi preservado, inclusive arquivos adotados |
+
+Só acrescente `--apply` à operação escolhida após revisar a prévia. Não execute as três em sequência. O rollback precisa de recibo e backup válidos. Não conte com um rollback após remover o recibo. Em caso de interrupção, preserve os registros e consulte [suporte](../SUPPORT.md).
+
+## Como ler o mapa
+
+Abra [instalacao.html](atlas/instalacao.html) localmente em um navegador. O GitHub pode mostrar apenas o código do HTML. O [modelo do diagrama](atlas/instalacao.json) referencia `install.py` na revisão apresentada. Nenhum componente do Archify é necessário para instalar o Guardian.
+
+1. A linha de comando valida escopo e operação. O instalador identifica os destinos e confere a propriedade dos arquivos.
+2. A simulação termina com o resumo. Com `--apply`, o instalador usa bloqueios de manutenção, preserva originais e registra a transação antes de gravar.
+3. Na instalação, ele grava arquivos e recibo. Se uma gravação lançar uma exceção, tenta restaurar o estado anterior. Uma interrupção abrupta pode exigir recuperação.
+4. `--doctor` é uma operação separada. Ela compara o estado persistido com o esperado.
+
+## Distribuir uma revisão
+
+Consulte [aceitação](RELEASE_ACCEPTANCE.md) e [integridade](artifact-integrity.md). O ZIP, seu SHA-256 e a revisão examinada precisam corresponder. Inspecione a lista de arquivos e a procedência antes de publicar. A preparação de um pacote não publica uma release nem atualiza instalações existentes. Preserve a privacidade de sessões e dados de clientes.

@@ -5,6 +5,11 @@ description: "Preserve contracts across system boundaries as part of the enginee
 
 # integration lifecycle workflow
 
+**Exemplo de uso.** O consumidor aceita um novo valor de status?
+
+Uma resposta útil para esse exemplo inclui exemplos de contratos antigo e novo e reação a valor desconhecido. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped integration work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

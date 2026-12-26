@@ -1,5 +1,11 @@
 # Third-party references and notices
 
+## Installation and routing diagrams
+
+The [installation map](docs/atlas/instalacao.html) and [routing map](docs/atlas/roteamento.html) include the Archify 3.4.0 viewer generated with [tt-a1i/archify at 61a8366](https://github.com/tt-a1i/archify/tree/61a8366a3cb50b2c6c69a0b9570adce324bcce15/archify). The Guardian diagrams and their cited implementation paths were authored for this repository. The viewer is optional. No Archify package is installed by the Python toolchain.
+
+Retain the [Apache license](docs/atlas/LICENSE.txt), [historical MIT license](docs/atlas/LICENSE-MIT.txt), [NOTICE](docs/atlas/NOTICE.txt), [third-party notices](docs/atlas/THIRD_PARTY_NOTICES.txt) and [font license](docs/atlas/JetBrainsMono-OFL.txt) with the viewer.
+
 The engineering contracts and specialist knowledge work acknowledge VoltAgent/awesome-codex-subagents, pinned reference commit 16f880a2a0486f880da75d2baffcd68af4cc4811.
 
 Source: https://github.com/VoltAgent/awesome-codex-subagents/tree/16f880a2a0486f880da75d2baffcd68af4cc4811

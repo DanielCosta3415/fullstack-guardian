@@ -5,6 +5,11 @@ description: Avalie uma arquitetura existente e a arquitetura proporcionalmente 
 
 # architecture-assessment
 
+**Exemplo de uso.** O que mudaria se o volume dobrasse?
+
+Uma resposta útil para esse exemplo inclui regra de capacidade, gargalo medido e alternativa mais simples. Adapte o exemplo ao escopo autorizado.
+
+
 1. Execute `python <roteador> inspect --project .`; dados são heurísticos, não comprovam runtime ou segurança.
 2. Levante As-Is por código, configuração, integrações e decisões documentadas.
 3. Declare metas To-Be, restrições, riscos, carga e critérios de aceitação.

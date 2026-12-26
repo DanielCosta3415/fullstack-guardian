@@ -5,6 +5,11 @@ description: "Observe and recover service safely as part of the engineering life
 
 # operations lifecycle workflow
 
+**Exemplo de uso.** Como detectar aumento de latência?
+
+Uma resposta útil para esse exemplo inclui métrica, limiar justificado e procedimento de resposta. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped operations work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

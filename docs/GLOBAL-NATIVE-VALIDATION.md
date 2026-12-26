@@ -1,4 +1,8 @@
-# Existing global native profile validation — 2.4.2
+# Existing global native profile validation — 2.4.3
+
+**First decide what you need to prove.** For a list only, run `python tools/test_native_agents.py --global-existing --all --include-packs` without `--run`. Confirm the planned scope and 39 names. If you have only the core installation, use the [29-role project preview](VALIDATION.md) and describe its different scope.
+
+**Before the live command below**, confirm quota, tool access, a fresh evidence directory and that the current checkout matches the installed bytes. A documentation change can change those bytes even if `VERSION` stays the same. Do not use a prior receipt to certify a different checkout.
 
 The default native harness installs a disposable project runtime. Its 39-role
 result proves that project installation, not global profile discovery.

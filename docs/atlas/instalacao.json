@@ -1,0 +1,213 @@
+{
+  "meta": {
+    "repository": {
+      "url": "https://github.com/DanielCosta3415/fullstack-guardian",
+      "revision": "550c796385a29e38adc6c797bc3147518422cfe6"
+    },
+    "locale": "pt-BR",
+    "output": "architecture.html",
+    "quality_profile": "showcase",
+    "title": "Como o Guardian instala e verifica arquivos"
+  },
+  "components": [
+    {
+      "id": "cli",
+      "type": "external",
+      "label": "Operador",
+      "sublabel": "Conta ou projeto",
+      "detail": "Escolha um único destino. Sem --apply, a instalação apenas calcula mudanças.",
+      "sources": [
+        {
+          "path": "install.py",
+          "line": 397,
+          "end_line": 415
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "type": "backend",
+      "label": "Instalador",
+      "sublabel": "Plano e limites",
+      "detail": "O escopo define as pastas e o recibo. Para aplicar, o instalador obtém bloqueios de manutenção.",
+      "sources": [
+        {
+          "path": "install.py",
+          "line": 200,
+          "end_line": 218
+        }
+      ]
+    },
+    {
+      "id": "preview",
+      "type": "frontend",
+      "label": "Simulação",
+      "sublabel": "Sem gravação",
+      "detail": "Confira a operação e o número de mudanças antes de decidir.",
+      "sources": [
+        {
+          "path": "install.py",
+          "line": 353,
+          "end_line": 357
+        }
+      ]
+    },
+    {
+      "id": "backup",
+      "type": "database",
+      "label": "Backup local",
+      "sublabel": "Versão anterior",
+      "detail": "Preserva originais e o recibo anterior, se existir. Contém dados locais privados.",
+      "sources": [
+        {
+          "path": "install.py",
+          "line": 358,
+          "end_line": 369
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "type": "database",
+      "label": "Instalação",
+      "sublabel": "Arquivos e recibo",
+      "detail": "Aplica as mudanças e registra a instalação em guardian-install.json.",
+      "sources": [
+        {
+          "path": "install.py",
+          "line": 370,
+          "end_line": 383
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "type": "security",
+      "label": "Diagnóstico",
+      "sublabel": "Verificação local",
+      "detail": "O modo --doctor exige o recibo. Divergências de arquivos são reportadas. O carregamento nativo precisa de evidência separada.",
+      "sources": [
+        {
+          "path": "install.py",
+          "line": 235,
+          "end_line": 244
+        }
+      ]
+    },
+    {
+      "id": "restore",
+      "type": "backend",
+      "label": "Recuperação",
+      "sublabel": "Em caso de erro",
+      "detail": "Uma exceção durante a gravação inicia a tentativa de restaurar originais e o recibo anterior.",
+      "sources": [
+        {
+          "path": "install.py",
+          "line": 384,
+          "end_line": 394
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "cli",
+      "to": "plan",
+      "label": "Escolhe destino",
+      "citations": [
+        {
+          "path": "install.py",
+          "line": 411,
+          "end_line": 415
+        }
+      ],
+      "variant": "emphasis",
+      "id": "edge1"
+    },
+    {
+      "from": "plan",
+      "to": "preview",
+      "label": "Sem --apply",
+      "citations": [
+        {
+          "path": "install.py",
+          "line": 353,
+          "end_line": 357
+        }
+      ],
+      "id": "edge2"
+    },
+    {
+      "from": "plan",
+      "to": "backup",
+      "label": "Com --apply",
+      "citations": [
+        {
+          "path": "install.py",
+          "line": 356,
+          "end_line": 362
+        }
+      ],
+      "variant": "emphasis",
+      "id": "edge3"
+    },
+    {
+      "from": "backup",
+      "to": "files",
+      "label": "Grava mudanças",
+      "citations": [
+        {
+          "path": "install.py",
+          "line": 369,
+          "end_line": 383
+        }
+      ],
+      "variant": "emphasis",
+      "id": "edge4"
+    },
+    {
+      "from": "files",
+      "to": "restore",
+      "label": "Falha ao gravar",
+      "citations": [
+        {
+          "path": "install.py",
+          "line": 384,
+          "end_line": 394
+        }
+      ],
+      "id": "edge5"
+    },
+    {
+      "from": "check",
+      "to": "files",
+      "label": "Confere recibo",
+      "citations": [
+        {
+          "path": "install.py",
+          "line": 235,
+          "end_line": 244
+        }
+      ],
+      "id": "edge6"
+    },
+    {
+      "from": "cli",
+      "to": "check",
+      "label": "--doctor",
+      "citations": [
+        {
+          "path": "install.py",
+          "line": 411,
+          "end_line": 415
+        }
+      ],
+      "id": "edge7"
+    }
+  ],
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  }
+}

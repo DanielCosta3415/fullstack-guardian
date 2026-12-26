@@ -1,5 +1,9 @@
 # Especialização e avaliação discriminante — contratos 1.1.0
 
+**Quando um especialista demonstrou domínio?** Compare o escopo da tarefa, o método empregado e as verificações independentes. Execute variações com dados diferentes. Um perfil disponível, uma tarefa concluída e uma competência demonstrada respondem a perguntas distintas.
+
+[Guia por função](GUIA.md)
+
 Os 39 contratos profissionais foram aprofundados a partir dos 67 itens da auditoria
 da revisão `f20bb5a`. Cada item conserva seu identificador em `procedure` e
 `definition_of_done`; os gatilhos de ferramenta e as condições de consumo agora
@@ -112,4 +116,4 @@ O formato de contrato continua schema v1; o conteúdo profissional atual passa
 a `contract_version=1.1.0` e os resultados precisam declarar essa versão.
 Versão/hash antigos não são silenciosamente promovidos à revisão nova. Identidades
 técnicas, títulos profissionais, ownership da taxonomia e papéis de revisão foram
-preservados. A versão de release é tratada separadamente nas notas `Unreleased`.
+preservados. Confira a versão do pacote nas [notas de versão](../RELEASE_NOTES.md). O identificador do contrato e a versão do pacote evoluem separadamente.

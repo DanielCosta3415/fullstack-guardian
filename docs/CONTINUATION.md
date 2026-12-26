@@ -1,5 +1,9 @@
 # Durable continuation checkpoints
 
+**Como retomar depois de uma interrupção?** Compare a revisão atual com a registrada e confira as evidências antes de retomar. Se um arquivo mudou, reavalie primeiro as tarefas que dependiam dele. Não use um checkpoint como autorização para repetir uma ação externa.
+
+[Guia por função](GUIA.md)
+
 Guardian can record a bounded local checkpoint after each meaningful milestone and
 when the runtime reports an exhausted usage window. The owner resumes work by
 sending **Continue** after access returns. This tool does not watch the account,

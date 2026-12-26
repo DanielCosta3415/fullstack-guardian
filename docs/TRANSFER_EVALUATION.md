@@ -1,5 +1,9 @@
 # Repeated role-specific transfer evaluation
 
+**Um acerto se repete quando os dados mudam?** Registre a semente, a versão e a tentativa. Compare o mesmo papel em casos equivalentes e preserve tentativas que falharam. Variações públicas continuam sendo evidência de desenvolvimento.
+
+[Guia por função](GUIA.md)
+
 `guardian_transfer_cases.py` builds a seeded **PUBLIC_TRANSFER_DEVELOPMENT**
 corpus for all 39 installed roles. Each role receives two to four explicitly
 specified, typed data-analysis tasks. These are additional development exercises;
@@ -104,7 +108,7 @@ They exercise all 39 positive and changed-output controls, cross-variant answer
 rejection, no-oracle delivery, seed/budget bounds, closed schemas, missing/duplicate
 observations, model/effort drift, and native role/parent/completion/tool restrictions.
 
-## Batched103-case professional projection campaign
+## Batched 103-case professional projection campaign
 
 `test_native_professional.py` is a different evaluation from the seeded transfer
 campaign above. It keeps the existing **103 public objective projections** for
@@ -119,7 +123,7 @@ python -B tools/test_native_professional.py --run --batch-size 3 --timeout 7200 
 Preview makes no model calls and reports the exact groups, case counts and prompt
 UTF8 sizes. Structural budget is **39 children plus13 sequential CLI parents**,
 with at most three children active per parent. These are session/task counts,
-not a promise of39 API calls or zero cost. Batch size is bounded to1–5; the shared
+not a promise of 39 API calls or zero cost. Batch size is bounded to1–5; the shared
 timeout applies to the whole campaign rather than being multiplied by13. No
 parent starts after an observed quota/rate-limit error, exhausted deadline, or
 unverified source/installed fixtures. The deadline is checked after the guard,
@@ -142,8 +146,8 @@ the parent identifier only; `parent_record_sha256` separately hashes the actual
 native parent-session bytes. Neither constitutes remote attestation.
 
 The aggregate requires every planned group exactly once, distinct observed native
-parents, successful process exits, source/fixture checks, all39 assigned roles and
-all103 exact case IDs/results. Parent exit0 with a partial subset never passes.
+parents, successful process exits, source/fixture checks, all 39 assigned roles and
+all 103 exact case IDs/results. Parent exit0 with a partial subset never passes.
 Observed parent/child model or effort differences across the entire campaign
 block completion; absent effort metadata remains unknown. Native paired-spawn,
 role, parent, completion and no-tools restrictions still apply. A failing case is

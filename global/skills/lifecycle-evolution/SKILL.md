@@ -5,6 +5,11 @@ description: "Modernize safely without silent regressions as part of the enginee
 
 # evolution lifecycle workflow
 
+**Exemplo de uso.** O que pode quebrar ao atualizar uma biblioteca?
+
+Uma resposta útil para esse exemplo inclui dependências, incompatibilidades e regressões selecionadas. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped evolution work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

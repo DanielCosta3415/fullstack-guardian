@@ -1,5 +1,9 @@
 # Optional Codex lifecycle adapter
 
+**Quando um evento do Codex dispara uma orientação?** Separe cadastro, confiança concedida pelo cliente e observação do evento. Uma simulação de instalação não altera o cliente. Se nada aparecer, confira essas três etapas em ordem antes de repetir o registro.
+
+[Guia por função](GUIA.md)
+
 Guardian hooks are opt-in advisory coordination, not a permission system or universal interceptor. They read bounded JSON on stdin, make no model call, never read transcripts and do not persist prompts. Output contains fixed instructions and filtered role/risk hints, not raw user/repository content.
 
 Events: SessionStart, UserPromptSubmit, SubagentStart and SubagentStop. The last does not endlessly retry or self-certify a child. The principal remains responsible for semantics, current roles and verification.

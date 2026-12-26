@@ -5,6 +5,11 @@ description: Teste ou revise a configuração dos guardiões, roteamento e cober
 
 # guardian-evaluation
 
+**Exemplo de uso.** Dois métodos foram comparados em condições equivalentes?
+
+Uma resposta útil para esse exemplo inclui modelo, esforço, tarefas, ambiente e limitações da amostra. Adapte o exemplo ao escopo autorizado.
+
+
 1. Rode `python <roteador> validate` e `python <roteador> eval`; execute `python -m unittest discover -s tests` quando o pacote estiver disponível.
 2. Compare rota sugerida a cenários esperados e reporte falsos negativos, falsos positivos e lacunas.
 3. Melhore roteamento somente mediante alteração versionada com regressões automatizadas.

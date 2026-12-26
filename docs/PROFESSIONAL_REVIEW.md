@@ -1,5 +1,9 @@
 # Professional review intake — data-only P0
 
+**Como registrar o parecer de um especialista humano?** Escolha o caso, identifique a evidência avaliada e registre discordâncias. Um formulário exportado sem julgamento independente é apenas preparação. Consulte os [casos públicos](PROFESSIONAL_CASES.md) antes de selecionar uma amostra.
+
+[Guia por função](GUIA.md)
+
 `tools/guardian_professional_review.py` prepares and inspects review evidence for the 103 public `independent_sme` designs. It never runs models, candidate code, shell commands or graders. It does not install dependencies, access credentials or promote release readiness. Standalone defaults resolve relative to the installed tools directory.
 
 The intake is a preparatory mechanism. The 103 scenarios remain designs requiring real task fixtures, execution evidence and appropriate review. An exported empty template is not an executed evaluation. All distributed cases remain public development data.

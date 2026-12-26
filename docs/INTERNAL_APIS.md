@@ -1,5 +1,9 @@
 # Internal Python boundaries and compatibility
 
+**Qual interface usar numa automação?** Prefira a CLI e fixe a revisão usada na integração. Em uma mudança de campo, identifique quem escreve o resultado, quem o consome e qual teste falharia se o campo desaparecesse. Um módulo importável pode ser interno.
+
+[Guia por função](GUIA.md)
+
 Guardian is a stdlib Python CLI and a set of instruction/data assets, not a
 distributed scheduler. CLI commands are the operator interface. Python helpers
 are repository-internal APIs; import availability is not a promise of indefinite

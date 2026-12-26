@@ -1,5 +1,9 @@
 # Browser interaction acceptance
 
+**O que testar em um navegador real?** Uma asserção no HTML não prova que o foco se move pelo teclado. Identifique o navegador, a interação e o resultado observado. Se faltar o ambiente, mantenha o teste como bloqueado e registre a prévia separadamente.
+
+[Guia por função](GUIA.md)
+
 `tools/guardian_browser_checks.py` executes only the fixed reviewed fixture under
 `eval/browser-fixtures/`. Candidate code and generated JavaScript are never inputs.
 The default is a non-executing preview. `--run --out NEW_DIRECTORY` is explicit:
@@ -10,7 +14,7 @@ python -B tools/guardian_browser_checks.py --run --out work/browser-checks-new
 python -B -m unittest tests.test_browser_checks -v
 ```
 
-### Windows 2.4.2
+### Windows 2.4.3
 
 From the extracted package or installed runtime, use `scripts\Guardian.cmd`
 for the 39-role preview or `scripts\Guardian.cmd -Browser` to run the trusted

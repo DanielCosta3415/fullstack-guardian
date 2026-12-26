@@ -5,6 +5,11 @@ description: "Prepare traceable deployment or release proposal as part of the en
 
 # delivery lifecycle workflow
 
+**Exemplo de uso.** Qual artefato chegará ao ambiente?
+
+Uma resposta útil para esse exemplo inclui revisão, identidade do pacote, critérios de parada e recuperação. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped delivery work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

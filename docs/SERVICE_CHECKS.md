@@ -1,5 +1,9 @@
 # Checks locais reais de serviços e persistência
 
+**Como verificar persistência sem tocar produção?** Compare a implementação de referência e a que contém o defeito previsto. Registre o estado após a operação, além do código de resposta. Se ambas passarem pelo mesmo teste, a observação merece investigação.
+
+[Guia por função](GUIA.md)
+
 `tools/guardian_service_checks.py` executa oito fixtures confiáveis e fixas,
 cada uma com implementação correta e um defeito específico. Não executa código
 de candidato, resposta de agente, comando arbitrário, URL fornecida externamente

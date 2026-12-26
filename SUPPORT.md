@@ -1,5 +1,17 @@
 # Compatibility and support
 
+## Diagnóstico rápido
+
+| Sintoma | Verificação | Ação |
+|---|---|---|
+| `python` abre a loja ou não existe | Windows: `where.exe python`. macOS/Linux: `command -v python3` | Confirme Python 3.11+ com `--version`. Selecione um interpretador real antes de instalar |
+| A prévia no Windows indica arquivo inexistente | `git --version` e `python --version` no mesmo terminal | Confirme o PATH em um terminal novo. Se um script for bloqueado, preserve a política e consulte [Windows](docs/BROWSER_CHECKS.md) |
+| `--doctor` não encontra o recibo | Compare `--project`, `--user`, `--home` e `CODEX_HOME` | Repita no [destino original](docs/DISTRIBUTION.md). Não reinstale sobre arquivos divergentes |
+| Vejo 29 perfis, esperava 39 | Compare `--all` com `--all --include-packs` na [prévia](docs/VALIDATION.md) | Confirme quais pacotes foram instalados e carregados no cliente |
+| Teste nativo falhou ou foi interrompido | Confira o primeiro erro, pré-requisitos e cota | Preserve a tentativa. Separe o que passou do que ficou sem execução |
+
+Ao pedir ajuda, inclua versão, sistema, escopo, comando sanitizado e primeiro erro. Remova segredos, nomes de conta, prompts privados e caminhos pessoais. Para uma suspeita de exposição, siga [segurança](SECURITY.md).
+
 Guardian is a local Python 3.11+ toolchain. VERSION is the source of package identity. Development versions are not stable releases.
 
 ## Support contract

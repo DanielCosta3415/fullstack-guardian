@@ -1,5 +1,9 @@
 # Operator autonomous release policy
 
+**Quem pode escolher a política de liberação?** Registre a decisão do operador antes de reunir evidências. Uma execução remota indisponível não muda a política escolhida. Verifique os requisitos comuns e os específicos na [aceitação](RELEASE_ACCEPTANCE.md).
+
+[Guia por função](GUIA.md)
+
 The product operator may deliberately accept a release supported by local native
 execution and independent AI advisory review, without requiring human PR approval
 or Codex execution on a dedicated remote machine. This is a different assurance

@@ -1,6 +1,6 @@
 # Historical baseline — dev.2
 
-For the subsequent implementation and validation work, read [dev.3 completion status](COMPLETION-STATUS.md). The dispositions below describe the earlier baseline, not the current candidate.
+For the subsequent implementation and validation work, read [current evidence guide and historical completion records](COMPLETION-STATUS.md). The dispositions below describe the earlier baseline, not the current candidate.
 
 # Implementation status — 2.2.0-dev.2 development candidate
 

@@ -5,6 +5,11 @@ description: "Implement smallest safe change as part of the engineering lifecycl
 
 # development lifecycle workflow
 
+**Exemplo de uso.** Como limitar descontos sem alterar pedidos existentes?
+
+Uma resposta útil para esse exemplo inclui mudança mínima e testes no limite permitido e logo acima. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped development work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

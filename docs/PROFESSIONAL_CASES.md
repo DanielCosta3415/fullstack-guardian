@@ -1,5 +1,9 @@
 # Professional artifact cases — public objective subscopes
 
+**O que medem os 103 exercícios públicos?** Use o identificador da tarefa para localizar a entrada e o formato de resposta. Separe uma resposta inválida de um resultado tecnicamente incorreto. Um acerto no conjunto público não mede generalização para um projeto privado.
+
+[Guia por função](GUIA.md)
+
 ## Public response protocol 2
 
 Each task now publishes a versioned, fixture-independent definition for every output field in `tools/guardian_professional_protocol.py`. It specifies namespaces, formats, decision/fault vocabularies, calculations and whether a field describes supplied observations or a normative recommendation. These rules are supplied verbatim before an evaluation, together with the exact case inventory; they are not generated from expected answers. Native summaries bind the protocol version and public inventory digest. Provenance-valid returned JSON is retained even when its case inventory is invalid.

@@ -1,4 +1,18 @@
+# 2.4.3 — Instalação, arquitetura e validação documentadas
+
+- [Guia por função](docs/GUIA.md) com exemplos de uso das 21 skills, glossário e [início rápido em inglês](docs/START_EN.md).
+- [Instalação e recuperação](docs/DISTRIBUTION.md) e [roteamento](docs/ARCHITECTURE.md) com mapas interativos locais, alternativas em texto e referências ao código. O Archify foi usado na autoria. Não é uma dependência do Guardian.
+- A prévia de 29 perfis centrais e a de 39 com pacotes opcionais têm escopos explícitos. O diagnóstico local não comprova execução de modelos.
+- Novos testes verificam links internos, índice de skills, prévias, integridade dos mapas e intervalos das citações.
+- A redação dos templates, das skills e dos enunciados de avaliação mudou. Preserve os resultados antigos vinculados à revisão original.
+
+Para migrar da 2.4.2, simule a atualização no mesmo escopo, revise conflitos antes de aplicar e repita o diagnóstico. Atualize separadamente os pacotes opcionais instalados. Consulte o [guia de migração](docs/UPGRADE_240.md).
+
 # 2.4.2 maintenance release - Windows test isolation and portable runtime discovery
+
+[Install or update](docs/DISTRIBUTION.md) · [Migration checks](docs/UPGRADE_240.md) · [Acceptance evidence](docs/RELEASE_ACCEPTANCE.md)
+
+Read entries from newest to oldest. A candidate label records the status when that section was written. Verify the actual tag, commit and archive before deployment. The package version and the professional contract version are separate identifiers.
 
 - Preserve empty environment values inherited by Git across five test mocks.
 - Prefer PowerShell 7 in the interpreter fallback regression and check both
@@ -77,7 +91,7 @@ Adds an explicitly selected operator-autonomous release policy with corroborated
 
 Adds 103 versioned professional artifact tasks across 39 roles, data-only allowlisted oracles, manually calculated family goldens and contrasts, and a native 39-child/103-artifact observation harness. These measure named objective subscopes and safe abstention, not full SME qualification, live framework execution or a private holdout. The new continuation skill and schema2 checkpoints preserve task/evidence/source/index state and explicit operator policy through interruptions without credentials, account monitoring or automatic wakeup.
 
-Public response protocol2 specifies all112 fields across39 families before execution, separates claim/evidence namespaces and observations from normative decisions, and preserves the failed protocol1 development run. All39 professional profiles now require exact obligation/identifier reconciliation and final checks of facts, types, units, boundaries and output contracts. Decimal projections use a fixed context; temporary-root tests support macOS aliases and managed instruction tests read explicit UTF-8 on Windows.
+Public response protocol 2 specifies all 112 fields across 39 families before execution, separates claim/evidence namespaces and observations from normative decisions, and preserves the failed protocol1 development run. All 39 professional profiles now require exact obligation/identifier reconciliation and final checks of facts, types, units, boundaries and output contracts. Decimal projections use a fixed context; temporary-root tests support macOS aliases and managed instruction tests read explicit UTF-8 on Windows.
 
 Publishing and global installation require actual final-revision acceptance and normal permissions; this version label is not evidence that rollout has already occurred. Historical candidates below retain their original scope and outcomes.
 
@@ -89,7 +103,7 @@ Fixes native smoke input delivery through UTF-8 stdin and an explicit workspace.
 
 Implements the N01–N18 audit response: 39 role-specific professional contracts and generated profiles/checkpoints, typed capability/tool policies, intent/obligation and lifecycle coverage, contract-bound results and supervised integration by default, a 142-case development qualification corpus, strict seeded-failure oracles, a two-trial native professional harness, opt-in trust-preserving advisory hooks, and a hash-locked upstream adaptation linter/guide. Open SME scenarios, private holdout and production readiness are not inferred from implementation or synthetic tests. Stable/global installation remains a separate reviewed action.
 
-Native compatibility fixes deliver the public case inventory through UTF-8 stdin and resolve only the running Python interpreter's symlink when registering hooks. Corpus1.1.0 clarifies all39 typed case contracts after independent ambiguity reviews, preserves the original oracle values and historical observations, and rejects invalid artifact schemas or incompatible oracles before model execution. See docs/PROFESSIONAL_ASSURANCE.md for the original34/39 repeated-case result and its limits.
+Native compatibility fixes deliver the public case inventory through UTF-8 stdin and resolve only the running Python interpreter's symlink when registering hooks. Corpus 1.1.0 clarifies all 39 typed case contracts after independent ambiguity reviews, preserves the original oracle values and historical observations, and rejects invalid artifact schemas or incompatible oracles before model execution. See docs/PROFESSIONAL_ASSURANCE.md for the original 34/39 repeated-case result and its limits.
 
 # 2.2.0-dev.3 — completion candidate
 

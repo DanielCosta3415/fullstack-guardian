@@ -1,5 +1,9 @@
 # Fontes e decisões de engenharia — consultadas em 14/10/2026
 
+**Que fontes orientaram as escolhas?** Este registro é datado. Ao rever uma decisão, compare a versão estudada com a versão usada pelo projeto. Use a [arquitetura atual](ARCHITECTURE.md) para localizar onde cada escolha afeta o fluxo.
+
+[Guia por função](GUIA.md)
+
 ## Documentação oficial OpenAI
 
 1. Subagents, formato de TOML, agentes pessoais/projeto e herança de permissões: https://developers.openai.com/codex/multi-agent

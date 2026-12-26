@@ -1,5 +1,9 @@
 # Bounded professional qualification campaign
 
+**Que evidências justificam ampliar o uso?** Comece por uma tarefa representativa e defina o critério de interrupção. Se o ensaio local passar mas faltarem observações independentes, registre o resultado local e deixe a decisão de ampliar o uso em aberto.
+
+[Guia por função](GUIA.md)
+
 This campaign advances five separate obligations: real-stack checks, cooperation
 under faults, role-specific transfer and repetition, independent review, and
 integration/global rollout. None can be inferred from another. In particular,

@@ -1,0 +1,174 @@
+{
+  "meta": {
+    "repository": {
+      "url": "https://github.com/DanielCosta3415/fullstack-guardian",
+      "revision": "550c796385a29e38adc6c797bc3147518422cfe6"
+    },
+    "locale": "pt-BR",
+    "output": "architecture.html",
+    "quality_profile": "showcase",
+    "title": "Da solicitação à proposta de trabalho"
+  },
+  "components": [
+    {
+      "id": "request",
+      "type": "external",
+      "label": "Pedido",
+      "sublabel": "Texto e projeto",
+      "sources": [
+        {
+          "path": "tools/guardian.py",
+          "line": 465,
+          "end_line": 469
+        }
+      ],
+      "detail": "A CLI aceita o pedido diretamente ou lê um arquivo. Evite segredos nas duas formas."
+    },
+    {
+      "id": "route",
+      "type": "backend",
+      "label": "Roteador",
+      "sublabel": "Intenção e risco",
+      "sources": [
+        {
+          "path": "tools/guardian.py",
+          "line": 160,
+          "end_line": 165
+        }
+      ],
+      "detail": "A interpretação pode elevar o risco mínimo. O roteador reúne perfis e razões da escolha."
+    },
+    {
+      "id": "policy",
+      "type": "security",
+      "label": "Regras de revisão",
+      "sublabel": "G01 e G02",
+      "sources": [
+        {
+          "path": "tools/guardian.py",
+          "line": 208,
+          "end_line": 214
+        }
+      ],
+      "detail": "O roteador valida o esquema e a matriz de revisão. A política vincula riscos alto e crítico a G01 e a entrega a G02."
+    },
+    {
+      "id": "stop",
+      "type": "frontend",
+      "label": "Rota bloqueada",
+      "sublabel": "Política inválida",
+      "sources": [
+        {
+          "path": "tools/guardian.py",
+          "line": 210,
+          "end_line": 211
+        }
+      ],
+      "detail": "Uma matriz que dispense as revisões exigidas provoca um erro. Verifique o arquivo de política da revisão."
+    },
+    {
+      "id": "waves",
+      "type": "backend",
+      "label": "Fases propostas",
+      "sublabel": "Trabalho e revisão",
+      "sources": [
+        {
+          "path": "tools/guardian.py",
+          "line": 273,
+          "end_line": 280
+        }
+      ],
+      "detail": "Os revisores ficam em fases posteriores. O tamanho da onda não determina quantos processos o cliente pode abrir."
+    },
+    {
+      "id": "plan",
+      "type": "frontend",
+      "label": "Resposta local",
+      "sublabel": "Sem autorização",
+      "sources": [
+        {
+          "path": "tools/guardian.py",
+          "line": 287,
+          "end_line": 294
+        }
+      ],
+      "detail": "Confira agentes, risco, exclusões e necessidade de triagem. A saída mantém deployment_authorized igual a false."
+    }
+  ],
+  "connections": [
+    {
+      "from": "request",
+      "to": "route",
+      "label": "Solicita análise",
+      "citations": [
+        {
+          "path": "tools/guardian.py",
+          "line": 465,
+          "end_line": 469
+        }
+      ],
+      "variant": "emphasis",
+      "id": "edge1"
+    },
+    {
+      "from": "route",
+      "to": "policy",
+      "label": "Verifica regras",
+      "citations": [
+        {
+          "path": "tools/guardian.py",
+          "line": 208,
+          "end_line": 214
+        }
+      ],
+      "variant": "emphasis",
+      "id": "edge2"
+    },
+    {
+      "from": "policy",
+      "to": "stop",
+      "label": "Matriz inválida",
+      "citations": [
+        {
+          "path": "tools/guardian.py",
+          "line": 210,
+          "end_line": 211
+        }
+      ],
+      "id": "edge3"
+    },
+    {
+      "from": "policy",
+      "to": "waves",
+      "label": "Inclui revisões",
+      "citations": [
+        {
+          "path": "tools/guardian.py",
+          "line": 212,
+          "end_line": 214
+        }
+      ],
+      "variant": "emphasis",
+      "id": "edge4"
+    },
+    {
+      "from": "waves",
+      "to": "plan",
+      "label": "Descreve fases",
+      "citations": [
+        {
+          "path": "tools/guardian.py",
+          "line": 287,
+          "end_line": 294
+        }
+      ],
+      "variant": "emphasis",
+      "id": "edge5"
+    }
+  ],
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  }
+}

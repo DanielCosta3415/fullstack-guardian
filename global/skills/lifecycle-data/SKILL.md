@@ -5,6 +5,11 @@ description: "Protect integrity and lifecycle of information as part of the engi
 
 # data lifecycle workflow
 
+**Exemplo de uso.** Como acrescentar um campo obrigatório sem perder registros?
+
+Uma resposta útil para esse exemplo inclui estratégia de preenchimento, verificação de integridade e retorno. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped data work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

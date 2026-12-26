@@ -5,6 +5,11 @@ description: "Make justified and reversible technical decisions as part of the e
 
 # architecture lifecycle workflow
 
+**Exemplo de uso.** Precisamos mesmo separar este serviço?
+
+Uma resposta útil para esse exemplo inclui decisão registrada com consequências operacionais e alternativa descartada. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped architecture work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

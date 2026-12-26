@@ -1,6 +1,8 @@
 # Generated catalog
 
-Version: 2.4.2
+Version: 2.4.3
+
+Use the first table to match an ID to a technical name. The second table gives the Portuguese name. A reviewer checks the work independently. For example, use G01 for an independent audit and G02 to assess release readiness. For instructions see [how to choose a role](GUIA.md#skills) and [how to check actual execution](VALIDATION.md).
 
 Availability is not installation, native loading, or correctness. Model policy inherits by default.
 

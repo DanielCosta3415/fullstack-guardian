@@ -5,6 +5,11 @@ description: Classifique um pedido de desenvolvimento ou auditoria e selecione e
 
 # guardian-routing
 
+**Exemplo de uso.** Quem deve avaliar uma mudança de contrato?
+
+Uma resposta útil para esse exemplo inclui consumidores afetados, perfis disponíveis e razão da seleção. Adapte o exemplo ao escopo autorizado.
+
+
 1. Leia `AGENTS.md` e escolha o caminho de execução do roteador (local `.guardian/tools/guardian.py` ou global no diretório Codex).
 2. Execute `python <roteador> route --project . --prompt "<resumo do pedido>"` sem incluir segredos no argumento. Se necessário use `--prompt-file` com arquivo controlado.
 3. Trate resultado como triagem baseada em regras: confirme com código, requisitos e criticidade antes de delegar.

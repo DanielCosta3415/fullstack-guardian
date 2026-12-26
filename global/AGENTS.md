@@ -49,3 +49,5 @@ already authorized high-risk read need not stop for approval solely because of
 risk. New privileged, external or production effects still require real authority.
 Measure calls, latency, rework and accepted obligations without prompts or account
 identifiers; keep unknown usage distinct from estimates and provider billing.
+
+Example for a new user: a request to explain a failing test can end with a reproduction, the suspected cause and the smallest confirming check. Distinguish what ran from what is still a hypothesis.

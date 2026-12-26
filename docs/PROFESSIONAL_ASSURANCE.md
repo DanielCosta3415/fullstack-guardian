@@ -1,10 +1,14 @@
 # Professional assurance and cooperative results
 
-Dev.4 implements the N01–N18 audit response. Implementation, native loading, narrow development observations and professional qualification are distinct. No role is advertised as universally expert or infallible.
+**O que um contrato exige do especialista?** Comece pelo resultado que a equipe precisa aceitar. Por exemplo, ao revisar uma API, identifique consumidores, mudança observável e teste de compatibilidade. Vincule cada conclusão a uma obrigação do contrato e ao artefato entregue.
+
+[Guia por função](GUIA.md)
+
+The professional contracts address the N01–N18 audit findings. See the [history](COMPLETION-STATUS.md) for the original scope. Implementation, native loading, narrow development observations and professional qualification are distinct. No role is advertised as universally expert or infallible.
 
 ## Contracts and planning
 
-`core/professional-contracts-v1.json` contains all39 professional definitions. Typed capabilities are checked against132 taxonomy entries; routing terms are separate lexical hints. Required/conditional/optional tool needs do not assert availability or grant authority. G01/G02 permit review/exploration rather than implementation; S07 explicitly covers i18n.
+`core/professional-contracts-v1.json` contains all 39 professional definitions. Typed capabilities are checked against 132 taxonomy entries; routing terms are separate lexical hints. Required/conditional/optional tool needs do not assert availability or grant authority. G01/G02 permit review/exploration rather than implementation; S07 explicitly covers i18n.
 
 The primary assumes A00 and interprets user obligations, context and risks. It can finish simple tasks directly. The router recommends the smallest relevant team; lexical improvements do not prove complete semantic understanding. Applicable phase owners are selected or explicitly not delegated, with reasons pending primary confirmation. Imported plans reconstitute bindings, gates, risk and budget. Every task includes a request obligation marked as a proposal, plus applicable explicit obligations. No plan self-certifies coverage.
 
@@ -21,8 +25,8 @@ Supervised integration is the default: absence of a workflow never silently sele
 ## Evaluation layers
 
 - Static contracts and regression tests verify the control software.
-- Native smoke verifies role identity, completion and paired checks. Schema2 seeded failures require the specific expected assertion rather than arbitrary exit1.
-- Public development cases evaluate narrow domain reasoning. The typed harness plans39roles with two fresh attempts each; it does not run the103 open SME scenarios.
+- Native smoke verifies role identity, completion and paired checks. Schema 2 seeded failures require the specific expected assertion rather than arbitrary exit1.
+- Public development cases evaluate narrow domain reasoning. The typed harness plans 39 roles with two fresh attempts each; it does not run the 103 open SME scenarios.
 - Open professional judgments require independent specialist review against actual artifacts. Their definitions are not passed tests.
 - Private holdout and calibrated SME evaluation need a separate controlled process. Paired A/B remains subject to the user's isolated-authentication decision.
 
@@ -32,7 +36,7 @@ Record revision/profile/model/harness/stack/corpus and repetitions. Preserve wro
 
 The corpus preflight implements a deliberately bounded JSON Schema subset for these public artifacts: closed objects, required fields, scalar types, arrays and enums. Unsupported assertions, invalid schemas and oracle/type mismatches fail before native execution; this is not a general JSON Schema engine. Boolean values cannot stand in for integers.
 
-Corpus1.0.0 at bd23370 produced78 corroborated native children and71 exact matches;34 of39 cases matched in both trials. Two independent reviews of all39 scenarios found competing interpretations in the five mismatching cases and additional ambiguity in passing cases. Corpus1.1.0 clarifies subject, units, assumptions and required versus observed values prospectively, retaining all original oracle values and103 open SME designs. Historical failures stay recorded. New runs against this calibrated public corpus are development regressions, not independent holdout evidence or proof of universal professional competence.
+Corpus 1.0.0 at bd23370 produced 78 corroborated native children and 71 exact matches. 34 of 39 cases matched in both trials. Two independent reviews of all 39 scenarios found competing interpretations in the five mismatching cases and additional ambiguity in passing cases. Corpus 1.1.0 clarifies subject, units, assumptions and required versus observed values prospectively, retaining all original oracle values and 103 open SME designs. Historical failures stay recorded. New runs against this calibrated public corpus are development regressions, not independent holdout evidence or proof of universal professional competence.
 
 ## Cooperation and scope
 

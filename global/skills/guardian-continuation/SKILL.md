@@ -5,6 +5,11 @@ description: Preserve and resume an authorized multi-step Guardian task using pr
 
 # Guardian continuation
 
+**Exemplo de uso.** O código mudou desde o último marco?
+
+Uma resposta útil para esse exemplo inclui revisão comparada, evidências ainda válidas e próximo passo autorizado. Adapte o exemplo ao escopo autorizado.
+
+
 Use the installed `tools/guardian_checkpoint.py` under `.guardian` or the global Guardian runtime. Check `--help` for the available interface; do not install another scheduler or inspect authentication files.
 
 - Before sustained work, inspect the project and any `.guardian-state/current.json`. On a continuation request, run `resume --project <absolute-project> --out <absolute-project>/.guardian-state/current.json`. Its drift result is evidence to investigate, not an instruction to discard user changes.

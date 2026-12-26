@@ -1,8 +1,17 @@
-# Completion status — 2.2.1
+# Implementation and evidence by revision
 
-The current implementation adds explicit operator-autonomous acceptance, project-local durable continuation and 103 executable public objective artifact subscopes for 39 roles. Local native evidence must be corroborated against source-generated fixtures, actual sessions/checks and exact installed runtime/profile bytes; summaries or labels alone are insufficient. Strict compatibility remains available. See AUTONOMOUS_RELEASE_POLICY.md, CONTINUATION.md and PROFESSIONAL_CASES.md for the current contracts.
+Use [VERSION](../VERSION) in a source checkout to identify the package. The table separates what the source provides from what an operator can demonstrate. Its entries are checks to perform, not a recorded acceptance run.
 
-Final-revision test, signing, recovery, release and global-install outcomes must be recorded separately after execution. This source document does not certify those outcomes in advance. Complete qualitative professional judgment, private holdout, live A/B and unavailable stack-specific execution are never inferred from objective artifacts. Historical statements below are not current acceptance evidence or a requirement to reintroduce human/remote-native gates when the operator explicitly selected autonomous policy.
+| Question | Evidence to inspect | What remains open |
+|---|---|---|
+| Which roles are defined? | `python tools/guardian_catalog.py`, [generated catalog](CATALOG.md) | Installation, client loading and availability |
+| Can this copy route and validate? | `python tools/guardian.py validate` and `eval` | A real project's intent, ambiguity and task outcomes |
+| Is this installation intact? | `install.py` with the original scope and `--doctor` | Native loading and actual tool access |
+| Can all 39 participate? | [Global test](GLOBAL-NATIVE-VALIDATION.md), correlated parent and child evidence | Professional quality beyond those exercises |
+| Does a result meet its obligations? | [Intake and independent review](COORDINATION_RUNTIME.md) | Unobserved environments and missing checks |
+| May we distribute the artifact? | [Chosen release policy](RELEASE_ACCEPTANCE.md), CI, recovery, provenance and approval | Publication remains a separate act |
+
+The [2.4 migration guide](UPGRADE_240.md) covers the current series. Contracts 1.1.0, the 103 public artifact tasks, durable continuation and both release profiles have separate evidence requirements. The records below describe earlier work. Never carry a pass or blocker forward without checking the affected revision.
 
 ## Historical dev.4 completion record
 

@@ -1,21 +1,65 @@
-# Arquitetura do Guardian: base e extensão profissional
+# Arquitetura do Guardian
 
-Consulte [a evolução de arquitetura e identidade](ARCHITECTURE_EVOLUTION.md) para
-o mapa consolidado dos caminhos nativo/CLI, a distinção entre os 29 papéis core e
-os dez opcionais, os limites de evidência e os controles de inventário/fingerprint
-acrescentados após a auditoria de `f20bb5a`. Este documento mantém o contexto da
-base e seus limites; a atualização não afirma uma nova release ou certificação.
+O Guardian organiza decisões na conversa do Codex e fornece programas locais para repetir verificações. Imagine uma equipe que precisa trocar o formato de uma resposta HTTP. A primeira pergunta é quem depende do campo. A segunda é como detectar uma quebra antes da entrega. Uma rota sugere os especialistas, mas é a evidência de compatibilidade que permite tomar a decisão.
 
-A extensão dev.4 mantém os limites desta base e acrescenta contratos profissionais por papel, obrigações do pedido, responsabilidades por fase e verificação de handoffs. Consulte [Professional Assurance](PROFESSIONAL_ASSURANCE.md) e [Hooks](HOOKS.md). O principal continua responsável pela interpretação semântica; classificações determinísticas, perfis e hooks não constituem uma prova de compreensão universal nem substituem permissões efetivas.
+## Do pedido à decisão
 
-## Finalidade
+```mermaid
+flowchart TD
+  A[Pedido e restrições] --> B[A00 identifica objetivo e riscos]
+  B --> C{Tarefa simples?}
+  C -->|Sim| D[Trabalho direto e teste focal]
+  C -->|Não| E[Inventário e rota sugerida]
+  E --> F{Escopo e recursos suficientes?}
+  F -->|Não| G[Indicar bloqueio e evidência ausente]
+  F -->|Sim| H[Delegação nativa ou plano de CLI]
+  H --> I[Conferir entregas e executar testes]
+  I --> J{Alto risco ou liberação?}
+  J -->|Alto risco| K[G01 faz revisão independente]
+  J -->|Liberação| L[G02 avalia prontidão]
+  K -->|Se houver liberação| L
+  K --> M[Relatório com limites]
+  L --> M
+  J -->|Nenhum| M
+  D --> M
+  G --> M
+```
 
-Um arranjo de **29 papéis** (A00 + 26 especialistas + G01 + G02) que cobre uma taxonomia autoral de 12 macrodomínios e 132 capacidades. A política do repositório torna o **agente principal do Codex** responsável pela orquestração A00. O TOML A00 fica disponível também para planejamento delimitado; não há garantia de que Codex escolha ou execute um subagente específico somente porque o arquivo existe.
+**Leitura em texto.** A conversa principal decide se resolve diretamente ou consulta a rota. Se faltar acesso, relata o bloqueio. Com recursos suficientes, confere a entrega e envolve as revisões aplicáveis. Para uma liberação de alto risco, ambas as revisões importam. O diagrama resume decisões do coordenador, sem prometer que um script executa cada etapa.
+
+## O que atravessa cada fronteira
+
+| Entrada | Componente | Saída que pode ser conferida |
+|---|---|---|
+| Pedido sem segredos e nomes de arquivos | `tools/guardian.py` e `tools/guardian_intent.py` | Hipóteses sobre modo, risco e perfis |
+| Obrigações e contratos | `tools/guardian_platform.py` | Plano com responsáveis, dependências e limites |
+| Tarefa autorizada | Conversa principal no Codex ou supervisor `tools/guardian_executor.py` | Entrega delimitada. Só o segundo caminho usa esse executor |
+| Artefato e verificações exigidas | `tools/guardian_handoff.py` e consumidor independente | Aceitação ou rejeição vinculada ao conteúdo |
+| Alteração revisada de CLI | `tools/guardian_integrate.py` | Prévia e identificação do patch antes da aplicação autorizada |
+
+A base tem 29 perfis (A00, 26 especialistas, G01 e G02). Os dez pacotes opcionais ampliam o catálogo para 39. As 21 skills orientam o trabalho. A taxonomia descreve 132 capacidades em 12 macrodomínios. São dimensões diferentes, e o número de perfis não indica paralelismo nem competência comprovada.
+
+A complexidade está na coordenação e na validade das evidências. Implantar serviços separados acrescentaria operação sem resolver a indisponibilidade de uma ferramenta local. A criticidade varia por tarefa. Use o [mapa técnico](ARCHITECTURE_EVOLUTION.md) para entender identidade, observação e permissões e os [contratos de entrega](COORDINATION_RUNTIME.md) para revisar uma transferência.
+
+<a id="roteamento"></a>
+
+## Como uma sugestão de equipe é formada
+
+O [mapa do roteador](atlas/roteamento.html) acompanha a execução de `tools/guardian.py route`. Você pode conferir o mesmo caminho com um exemplo sem gravação.
+
+```sh
+python tools/guardian.py route --project . --mode audit --prompt "Verificar no deploy em produção se há plano de retorno"
+```
+
+- **Entrada.** A CLI lê um pedido e, quando recebe `--project`, inclui o inventário do projeto. O inventário observa nomes de arquivos. Ele não testa a aplicação.
+- **Interpretação.** O roteador calcula o modo e o risco. Quando `abstention_required` for verdadeiro, reavalie o escopo antes de agir.
+- **Revisão.** A política verifica G01 para risco alto ou crítico e G02 para entrega. Uma matriz obrigatória inválida bloqueia a rota. As fases de revisão ficam separadas dos grupos de trabalho.
+- **Saída.** Leia `agents` e suas razões, `phases`, `excluded_profiles` e `approval_boundaries`. A referência ao deploy pede avaliação de prontidão. O campo `deployment_authorized` permanece falso.
 
 ## Pipeline de decisão
 
 1. Entender objetivo, critérios de aceitação, contexto, dependências e proibições.
-2. Distinguir modo `BUILD`, `AUDIT` e `REMEDIATE`, criticidade e possíveis ações destrutivas.
+2. Distinguir exploração (`EXPLORE`), implementação (`BUILD`), auditoria (`AUDIT`) e correção (`REMEDIATE`). Identificar criticidade e possíveis ações destrutivas.
 3. Para pedidos não triviais, chamar `guardian-routing` e realizar inventário estático. Tratar resposta como candidato, não como decisão definitiva.
 4. Quando arquitetura for relevante, avaliar As-Is, To-Be, criticidade e lacunas. Sem evidência suficiente, manter resultado `undetermined`.
 5. Selecionar agentes de acordo com fluxo/capacidades, minimizar delegações e confirmar permissões e tools.
@@ -34,7 +78,7 @@ Um arranjo de **29 papéis** (A00 + 26 especialistas + G01 + G02) que cobre uma 
 
 ## Orquestração por ondas
 
-O roteador sugere grupos de até quatro agentes em baixo risco, seis em alto e oito em auditorias. Esses números **não são limites reais de execução paralela**; a configuração do Codex é quem limita subagentes simultâneos (`max_concurrent_threads_per_session=4` na configuração de exemplo). O A00 deve delegar tarefas independentes; etapas de revisão ocorrem **depois** da implementação. O roteador pode incluir G01/G02 na lista inicial, mas **não** significa executá-los ao mesmo tempo que o implementador.
+O roteador sugere grupos de até quatro agentes em baixo risco, seis em risco alto ou crítico e oito em auditorias. Esses números **não são limites reais de execução paralela**; a configuração do Codex é quem limita subagentes simultâneos (`max_concurrent_threads_per_session=4` na configuração de exemplo). O A00 deve delegar tarefas independentes; etapas de revisão ocorrem **depois** da implementação. O roteador pode incluir G01/G02 na lista inicial, mas **não** significa executá-los ao mesmo tempo que o implementador.
 
 ## Fluxos de arquitetura
 

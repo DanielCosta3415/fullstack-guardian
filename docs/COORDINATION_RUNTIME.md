@@ -1,5 +1,9 @@
 # Evidence-bound coordination
 
+**Posso aceitar o trabalho de outro agente?** Imagine que o autor testou o arquivo A e entregou o arquivo B. Compare a revisão e o hash do artefato recebido com as observações exigidas pelo supervisor. Em caso de divergência, peça nova verificação do arquivo B antes de integrar.
+
+[Guia por função](GUIA.md)
+
 The principal interprets the user's request before the deterministic router. The
 router proposes candidates; it never proves semantic understanding or starts an
 agent. All tools below are optional, data-only, stdlib-only local adapters. They

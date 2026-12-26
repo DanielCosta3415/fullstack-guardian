@@ -1,5 +1,9 @@
 # Independent grading and paired experiments
 
+**Onde avaliar uma solução produzida pelo modelo?** Trate a solução como entrada não confiável. A validação de formato pode ocorrer como leitura de dados. A execução requer o ambiente isolado descrito abaixo. Não execute o candidato na máquina local para contornar um bloqueio.
+
+[Guia por função](GUIA.md)
+
 The evaluator never runs an executable checker or imports generated target code
 on the host. Python `-I` is not an OS sandbox. Old executable checker files are
 incompatible and rejected; regenerate fixtures using

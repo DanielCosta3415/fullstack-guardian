@@ -1,5 +1,9 @@
 # Functional domain acceptance
 
+**Uma pilha de tecnologia foi realmente executada?** Escolha um domínio, leia seus pré-requisitos e distinga três resultados. Uma ferramenta ausente bloqueia o ensaio. Um comportamento contrário ao esperado reprova o caso. Um sucesso cobre apenas a operação observada.
+
+[Guia por função](GUIA.md)
+
 `tools/guardian_domain_native.py` executes reviewed, bounded synthetic fixtures in
 eight domains. It does not accept supplied code or an observation containing a
 claimed success. A real runtime must produce each observed result. A missing

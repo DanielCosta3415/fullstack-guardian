@@ -1,9 +1,15 @@
-# Guardian platform operations — 2.2.0-dev.2
+# Guardian platform operations
 
-This development candidate extends the existing architecture: 29 core profiles,
-21 skills and ten optional packs. The primary Codex thread coordinates normal
-prompts. The deterministic router proposes a minimal relevant team; it neither
-spawns agents nor grants permissions. Simple tasks remain direct.
+Start with a read-only inspection from the source root. Replace the project argument with the path you intend to review.
+
+```sh
+python tools/guardian.py inspect --project .
+python tools/guardian_platform.py plan --stage integration --mode audit --prompt "Review compatibility of a response field"
+```
+
+The first command lists observed project signals. Check the scan limit and truncation flag. The second proposes tasks. Compare ownership, dependencies and review gates with the real work before accepting any task. Plans do not start workers.
+
+A00 coordinates normal prompts. The source contains 29 core profiles, 21 operational skills and ten optional packs. For an example of where native work diverges from supervised CLI work, see [architecture](ARCHITECTURE_EVOLUTION.md).
 
 ## Planning and execution
 
@@ -28,7 +34,7 @@ uncommitted changes and never commits, pushes or deploys.
 
 ## Optional packs and compatibility
 
-`guardian_packs.py` simulates install/update/uninstall unless `--apply` is used.
+`guardian_packs.py` simulates install/update/rollback/uninstall unless `--apply` is used.
 For project scope use `--project PATH`; for user scope its `--home` is the exact
 Codex directory (the main installer's `--home` is the account parent).
 Installed, enabled, compatible and native-verified are distinct states. Planning
@@ -74,8 +80,5 @@ permission review. Each profile must spawn individually with the expected type,
 parent, completion and recorded check output. These controlled synthetic cases
 do not certify all 132 capabilities or every domain technology.
 
-See [implementation status](IMPLEMENTATION-STATUS.md) for R01–R40 evidence and
-remaining acceptance work. Stable promotion requires the exact reviewed revision,
-real CI/native/grader evidence, independent G01/G02, verified artifact provenance
-and an explicit release decision. Preparing a ZIP does not publish it or update
-the user's global installation.
+
+For current checks see [validation](TESTING.md) and [release profiles](RELEASE_ACCEPTANCE.md). The [R01–R40 record](IMPLEMENTATION-STATUS.md) is historical. Preparing a ZIP does not publish it or update any installation.

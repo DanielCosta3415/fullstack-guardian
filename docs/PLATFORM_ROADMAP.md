@@ -1,5 +1,9 @@
 # Historical platform roadmap · 2.2.0-dev.1
 
+**Quais eram as metas originais?** Registro histórico. Para saber o que pode ser demonstrado hoje, consulte o [estado por revisão](COMPLETION-STATUS.md). Preserve as datas e os critérios anteriores ao comparar decisões.
+
+[Guia por função](GUIA.md)
+
 Archived snapshot of the platform foundation. For the current source, see
 [VERSION](../VERSION) and the [migration guide](UPGRADE_240.md).
 

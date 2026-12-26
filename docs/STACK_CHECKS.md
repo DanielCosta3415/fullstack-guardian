@@ -1,5 +1,9 @@
 # Explicit native stack regression checks
 
+**Como separar falta de ferramenta de uma regressão?** Identifique a pilha exigida e o comportamento que diferencia um caso correto de um defeituoso. Registre o ambiente e a primeira divergência. Veja a [aceitação de domínio](DOMAIN-ACCEPTANCE.md) para ensaios mais amplos.
+
+[Guia por função](GUIA.md)
+
 `guardian_stack_checks.py` runs only the fixed, reviewed source fixtures under
 `eval/stack-fixtures`. It does not execute candidate-generated code, install a
 toolchain, launch a model, open a browser, contact a provider or modify a global

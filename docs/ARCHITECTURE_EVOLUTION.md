@@ -1,9 +1,6 @@
 # Current architecture and audit-driven evolution
 
-This document describes the package, not a claim of universal competence or
-automatic interception of every Codex Desktop action. `VERSION` remains the
-published base version while unreleased changes are identified by Git revision
-and observed content digests. See the current release notes for release status.
+Read this map when a tool reports success but a user cannot reproduce it. Identify the execution path, then compare source revision, installed bytes, client inventory and observed checks. A new profile on disk may need a new session. `VERSION` identifies the source package. Publication and acceptance require their own evidence in the [release process](RELEASE_ACCEPTANCE.md).
 
 ## As-Is: two execution paths, one accountable principal
 
@@ -17,7 +14,7 @@ and observed content digests. See the current release notes for release status.
 | Evaluation | Static regressions, data-only cases, native identity runs and domain checks with distinct scopes | Public oracle matches do not establish private holdout or universal professional qualification |
 | Distribution and operation | Transactional installer, recovery, opt-in hooks, versioned release policy, trace and continuation | No implicit hook trust, production authority, account access or automatic quota restart |
 
-The source is one Python package with JSON/TOML assets and Git worktrees. Its
+The source is a Python toolchain with JSON/TOML assets and isolated Git checkouts for supervised work. Its
 control flow has intermediate complexity, while deployment remains simple. Keep
 this architecture until measured requirements justify another component. A
 project's business criticality and required architecture cannot be inferred from

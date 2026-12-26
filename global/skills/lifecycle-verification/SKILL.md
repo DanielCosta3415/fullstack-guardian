@@ -5,6 +5,11 @@ description: "Assess correctness and residual risks as part of the engineering l
 
 # verification lifecycle workflow
 
+**Exemplo de uso.** Que teste falharia antes da correção?
+
+Uma resposta útil para esse exemplo inclui reprodução, resultado após a correção e regressão ainda pendente. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped verification work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.

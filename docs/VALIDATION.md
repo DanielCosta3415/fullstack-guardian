@@ -1,5 +1,7 @@
 # Validação e alcance das evidências
 
+Para testar a revisão que você tem em mãos, vá à [verificação nativa](#verificação-nativa-pelo-usuário) ou siga os [testes locais](TESTING.md). As duas primeiras seções registram o passado. Uma tag distinta exige evidência nova.
+
 ## Evidência histórica da linha v2.0
 
 Em Windows com Codex desktop 26.1007.71326 e CLI 0.162 alpha, os 29 papéis foram executados individualmente em casos controlados. Os 23 testes unitários da preparação local e 20 cenários de roteamento passaram. Houve verificação independente de três implementações.
@@ -21,10 +23,19 @@ Os testes automatizados devem cobrir instalação isolada, idempotência, config
 
 ## Verificação nativa pelo usuário
 
-Após a instalação, abra um novo chat. Peça uma tarefa pequena e controlada com um especialista e revisão independente. Confira o papel escolhido, execução efetiva, arquivos ou saída produzida, testes e limites. Não aceite apenas uma lista de nomes como evidência.
+### Qual conjunto preciso verificar?
 
-O smoke nativo v2.1.0 executou A00, IAM, G01 e G02 em instalação de projeto nova. A instalação do marketplace/plugin também foi testada em CODEX_HOME isolado. Consulte [evidência sanitizada](evidence/windows-native.json).
+Na raiz do código-fonte, compare duas prévias locais sem chamadas de modelo.
 
-Para validar todos os papéis, use `python tools/test_native_agents.py --run --all --out DIRETORIO_NOVO`, após consultar sua ajuda e confirmar o consumo de quota. Exija 29 resultados individuais e marque falhas ou indisponibilidades. Sem credenciais e ferramentas correspondentes, browser, cloud, infraestrutura e produção continuam NÃO VERIFICADOS.
+```sh
+python tools/test_native_agents.py --all
+python tools/test_native_agents.py --all --include-packs
+```
+
+Leia `native_types`. A primeira prévia seleciona os 29 perfis centrais. A segunda seleciona os 39, incluindo dez opcionais. Ambas planejam por padrão um projeto descartável. Para examinar os perfis globais já instalados, consulte [validação global](GLOBAL-NATIVE-VALIDATION.md).
+
+A execução real usa uma conta autenticada e consome cota. Somente com autorização, acrescente `--run --out DIRETORIO_NOVO` a **um** dos dois comandos. Registre a revisão e o conjunto escolhido antes de iniciar. Compare a lista esperada com os resultados individuais, incluindo falhas e indisponibilidades. Não some tentativas incompletas.
+
+Para uma checagem manual pequena, abra uma conversa nova, peça uma tarefa delimitada e confira o papel executado, o resultado e os testes observados. Liste como não verificados os ambientes e integrações ausentes. O teste histórico da v2.1.0 para A00, IAM, G01 e G02 não qualifica a revisão atual.
 
 Sessões efêmeras tiveram limitação de delegação no cliente validado; prefira sessões normais para testes nativos. A escolha de especialistas é adaptativa e revisável pelo agente principal.

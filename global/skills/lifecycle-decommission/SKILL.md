@@ -5,6 +5,11 @@ description: "Retire safely and accountably as part of the engineering lifecycle
 
 # decommission lifecycle workflow
 
+**Exemplo de uso.** Quem ainda usa a rota antiga?
+
+Uma resposta útil para esse exemplo inclui inventário de consumidores, sinais de uso e condições de retirada. Adapte o exemplo ao escopo autorizado.
+
+
 Use this skill for explicitly scoped decommission work. Never treat a static plan as executed work.
 
 1. Read applicable repository AGENTS.md and user instructions. Confirm objectives, affected components, constraints and business risk.
