@@ -1,18 +1,26 @@
-# Third-party references and notices
+# O que acompanha o Guardian quando você o distribui?
 
-## Installation and routing diagrams
+[Início](README.md) · [Como adaptar referências](docs/upstream/SAFE_ADAPTATION.md) · [Licença do Guardian](LICENSE)
 
-The [installation map](docs/atlas/instalacao.html) and [routing map](docs/atlas/roteamento.html) include the Archify 3.4.0 viewer generated with [tt-a1i/archify at 61a8366](https://github.com/tt-a1i/archify/tree/61a8366a3cb50b2c6c69a0b9570adce324bcce15/archify). The Guardian diagrams and their cited implementation paths were authored for this repository. The viewer is optional. No Archify package is installed by the Python toolchain.
+## Vou compartilhar um mapa. O que preciso levar junto?
 
-Retain the [Apache license](docs/atlas/LICENSE.txt), [historical MIT license](docs/atlas/LICENSE-MIT.txt), [NOTICE](docs/atlas/NOTICE.txt), [third-party notices](docs/atlas/THIRD_PARTY_NOTICES.txt) and [font license](docs/atlas/JetBrainsMono-OFL.txt) with the viewer.
+Os mapas de [instalação](docs/atlas/instalacao.html) e [roteamento](docs/atlas/roteamento.html) incluem o visualizador do [Archify 3.4.0, revisão 61a8366](https://github.com/tt-a1i/archify/tree/61a8366a3cb50b2c6c69a0b9570adce324bcce15/archify). Os diagramas do Guardian e as referências ao código foram preparados para este repositório. A leitura por etapas acompanha o HTML. Você pode usar as ferramentas Python sem instalar o Archify.
 
-The engineering contracts and specialist knowledge work acknowledge VoltAgent/awesome-codex-subagents, pinned reference commit 16f880a2a0486f880da75d2baffcd68af4cc4811.
+Ao redistribuir o visualizador, mantenha estes arquivos junto dele.
 
-Source: https://github.com/VoltAgent/awesome-codex-subagents/tree/16f880a2a0486f880da75d2baffcd68af4cc4811
+- [Licença Apache](docs/atlas/LICENSE.txt) e [licença MIT histórica](docs/atlas/LICENSE-MIT.txt).
+- [Aviso de atribuição](docs/atlas/NOTICE.txt) e [avisos de terceiros](docs/atlas/THIRD_PARTY_NOTICES.txt).
+- [Licença da fonte JetBrains Mono](docs/atlas/JetBrainsMono-OFL.txt).
 
-Guardian uses independently reviewed, scoped engineering contracts; this reference is not an endorsement, a native compatibility certificate, or authorization to download, execute or install upstream profiles. Upstream model, MCP and sandbox declarations are not imported as effective permissions. The source-lock records reference identities/hashes and local adoption decisions; it never executes content or auto-syncs updates.
+## E os perfis de especialistas?
 
-When distributing adapted substantial portions, preserve the following upstream notice:
+Os contratos e o material especializado reconhecem o projeto [VoltAgent/awesome-codex-subagents](https://github.com/VoltAgent/awesome-codex-subagents/tree/16f880a2a0486f880da75d2baffcd68af4cc4811), revisão `16f880a2a0486f880da75d2baffcd68af4cc4811`.
+
+O Guardian usa contratos delimitados e revisados separadamente. O registro de fontes guarda identificadores, hashes e decisões de adoção. Ele não executa o conteúdo nem sincroniza atualizações automaticamente.
+
+**Isso me autoriza a instalar um perfil externo?** Não. A referência não implica endosso nem certifica compatibilidade. Obtenha autorização antes de baixar, executar ou instalar perfis. Declarações externas de modelo, servidores MCP e isolamento não mudam as permissões locais.
+
+Se você distribuir partes substanciais adaptadas, preserve o aviso original abaixo.
 
 MIT License
 

@@ -1,85 +1,70 @@
-# Current architecture and audit-driven evolution
+# A ferramenta passou. Por que outra pessoa não consegue repetir o teste?
 
-Read this map when a tool reports success but a user cannot reproduce it. Identify the execution path, then compare source revision, installed bytes, client inventory and observed checks. A new profile on disk may need a new session. `VERSION` identifies the source package. Publication and acceptance require their own evidence in the [release process](RELEASE_ACCEPTANCE.md).
+<a id="current-architecture-and-audit-driven-evolution"></a>
 
-## As-Is: two execution paths, one accountable principal
+Comece com duas perguntas. **Qual caminho cada pessoa usou? Que arquivos o cliente encontrou?** Compare revisão, instalação, perfis disponíveis e verificações executadas. Um perfil recém-instalado pode exigir outra sessão.
 
-| Layer | Actual responsibility | Explicit limit |
-|---|---|---|
-| Global/project policy and skills | Principal assumes A00, understands obligations and chooses applicable workflows | Instructions neither grant permissions nor guarantee a particular client's hot reload |
-| Canonical contracts and catalog | 29 core plus 10 optional role definitions, professional methods and 132-capability assignments | Availability, installation, loading, execution and professional competence are separate observations |
-| Discovery and planning | Filename inventory, intent obligations and symbolic router suggest relevant owners and waves | They do not prove semantic understanding or authorize execution |
-| Native delegation | Primary invokes the actual available Codex roles and checks their bounded deliveries | Native inventory/tools must be observed; the package does not secretly replace the client scheduler |
-| Supervised CLI | Closed task contracts, scoped grants, private checkouts, checks, review and integration | Supervisor enforcement is not a general OS sandbox proof |
-| Evaluation | Static regressions, data-only cases, native identity runs and domain checks with distinct scopes | Public oracle matches do not establish private holdout or universal professional qualification |
-| Distribution and operation | Transactional installer, recovery, opt-in hooks, versioned release policy, trace and continuation | No implicit hook trust, production authority, account access or automatic quota restart |
+`VERSION` identifica o pacote de origem. Para saber se ele foi aceito e publicado, consulte o [processo de publicação](RELEASE_ACCEPTANCE.md).
 
-The source is a Python toolchain with JSON/TOML assets and isolated Git checkouts for supervised work. Its
-control flow has intermediate complexity, while deployment remains simple. Keep
-this architecture until measured requirements justify another component. A
-project's business criticality and required architecture cannot be inferred from
-Guardian's own module count.
+<a id="as-is-two-execution-paths-one-accountable-principal"></a>
 
-## Implemented inventory responsibility boundary (M11)
+## Dois caminhos, um coordenador
 
-`inspect_project` scans filenames only; it does not import source or execute
-manifests. Product stack signals are separated from tests, fixtures, examples,
-generated files and documentation. Counts and excluded extension signals are
-reported under `architecture_as_is_heuristic`; the top-level inventory schema
-remains compatible with plan validation. CI files remain product delivery signals.
-Hyphenated `*-fixtures` roots also count as fixtures. A relative top-level
-`work/` directory is treated as generated, while `.guardian-state/` is not
-recursed into. These conventional-name hints can be wrong for a particular
-project; the principal must inspect an unusual source layout before relying on
-them. A project whose own root is named `work` is unaffected by that child rule.
+No Codex, o coordenador principal (A00) delega aos perfis que o cliente oferece e confere cada entrega. Na linha de comando supervisionada, ele trabalha com contratos fechados, permissões delimitadas, cópias privadas do Git, testes, revisão e integração.
 
-A root `main.py` identifies a Python candidate even without a packaging manifest.
-Adding `tests/fixtures/dotnet/demo.csproj` does not promote the product to .NET or
-change the implementation specialists. Mixed product `.py`/`.csproj`/`.tsx`
-signals are retained together with low confidence; no categorical architecture
-or runtime claim follows. Directory names are heuristic responsibility hints,
-not a security boundary or a replacement for principal code review.
+| Onde investigar? | O que você encontra | O que ainda precisa conferir |
+| --- | --- | --- |
+| Instruções globais, de projeto e skills | Como A00 interpreta obrigações e escolhe os fluxos | Permissões reais e recarga no cliente |
+| Contratos e catálogo | Métodos e responsabilidades por 132 capacidades, 29 perfis centrais e dez opcionais | Instalação, carregamento, execução e competência de cada perfil |
+| Descoberta e planejamento | Inventário, intenção e sugestões de responsáveis e etapas | Interpretação humana do contexto e autorização |
+| Delegação nativa | Papéis e ferramentas expostos pelo Codex | O cliente controla o agendamento. Confira a disponibilidade atual. |
+| Linha de comando supervisionada | Controles do supervisor | Isolamento efetivo do sistema operacional |
+| Avaliação | Regressões estáticas, dados, identidade nativa e testes de domínio | Validação privada e qualificação profissional |
+| Distribuição e operação | Instalação transacional, recuperação, hooks opcionais, política versionada e retomada | Confiança em hooks, acesso à conta e autorização para produção. A cota não reinicia tarefas. |
 
-## Implemented identity boundary (M12)
+A implantação é simples, com Python, JSON, TOML e Git. O fluxo de controle tem complexidade intermediária. Antes de acrescentar um componente, procure uma necessidade mensurável. Conte os riscos do negócio atendido, não os módulos do Guardian.
 
-Run:
+<a id="implemented-inventory-responsibility-boundary-m11"></a>
+
+## M11 · Um arquivo de teste pode enganar o inventário?
+
+Imagine `main.py` na raiz. Mesmo sem manifesto, Python é uma hipótese. Acrescente `tests/fixtures/dotnet/demo.csproj`. O projeto de exemplo não deve mudar a equipe para .NET. Agora coloque arquivos `.py`, `.csproj` e `.tsx` no produto. O inventário mantém os três sinais com baixa confiança. Abra o código para decidir.
+
+`inspect_project` examina nomes, sem importar código ou executar manifestos. Em `architecture_as_is_heuristic`, procure contagens e extensões excluídas. O esquema superior continua compatível com a validação de planos.
+
+- Testes, cenários de teste (*fixtures*), exemplos, arquivos gerados e documentação ficam separados do produto. A integração contínua (CI) indica entrega do produto.
+- Diretórios `*-fixtures` contam como cenários. A pasta filha `work/` na raiz conta como gerada. A própria raiz pode se chamar `work`.
+- A busca não desce em `.guardian-state/`. Nomes são pistas. Se o projeto foge da convenção, examine a estrutura antes de concluir.
+
+<a id="implemented-identity-boundary-m12"></a>
+
+## M12 · Estou testando a mesma instalação?
+
+Na raiz, compare a identidade do pacote com o diagnóstico do usuário.
 
 ```powershell
 python -B tools/guardian_fingerprint.py doctor --root .
 python -B install.py --user --doctor
 ```
 
-The standalone doctor reads bounded packaged assets and reports the version,
-Git revision where this root has its own Git marker, tracked dirty state,
-runtime/profile/contract digests and file counts. Installed roots without their
-own Git marker report revision unknown rather than inheriting an unrelated
-ancestor project's commit. Installer doctor adds the same observed identity
-after its normal receipt/file/policy checks. Neither command calls a model or
-reads Codex authentication. Source ZIP and installed layouts may contain
-different packaged file sets, so compare exact scopes as well as digests.
+O primeiro comando lê arquivos delimitados e mostra versão, revisão Git, alterações rastreadas, contagens e hashes do runtime, perfis e contratos. Sem marcador Git próprio, a revisão fica desconhecida. Herdar o commit de uma pasta acima apontaria para outro projeto.
 
-An optional `--evidence-file` may contain `runtime_binding` with exactly
-`runtime_sha256`, `profiles_sha256`, `contracts_sha256` and `revision` from the
-observed identity. Missing bindings remain `NOT_VERIFIED`; differences are
-`STALE`; matching references are `MATCHED_NOT_AUTHENTICATED`. All outcomes keep
-`native_verified=false`. Native session/model/tool/stack/dataset evidence still
-requires its own corroboration. Display-only profile changes expire profile
-hashes without changing stable IDs or permissions.
+O segundo confere recibo, arquivos e política antes de informar a identidade. Nenhum deles chama modelos ou lê autenticação do Codex. ZIP e instalação podem conter conjuntos diferentes. Compare o escopo antes dos hashes.
 
-See [internal API boundaries](INTERNAL_APIS.md) for the coupling review and
-compatibility procedure. No speculative refactor is required just to eliminate
-private-name imports.
+Com `--evidence-file`, o bloco opcional `runtime_binding` reúne exatamente `runtime_sha256`, `profiles_sha256`, `contracts_sha256` e `revision` da observação.
 
-## To-Be and acceptance, without unsupported claims
+| Resultado | Seu próximo passo |
+| --- | --- |
+| `NOT_VERIFIED` | Falta o vínculo. Registre a origem. |
+| `STALE` | Investigue a divergência. Mudar só o nome exibido já altera o hash do perfil, mesmo preservando ID e permissões. |
+| `MATCHED_NOT_AUTHENTICATED` | As referências coincidem. Confirme a procedência separadamente. |
 
-Continue to keep obligations, artifacts, actual checks, unknowns and consumer
-decisions together. Artifact verification must cover Git metadata as well as
-bytes; role evaluation must discriminate plausible failures; release policy must
-distinguish required from observed evidence; and client restrictions must reflect
-actual supported behavior. Dedicated modules implement those controls, with
-independent review and scoped tests required before a release decision.
+Em todos os casos, `native_verified=false`. Corrobore sessão, modelo, ferramentas, tecnologia e dados usados. Antes de refatorar um import privado, consulte as [dependências internas](INTERNAL_APIS.md).
 
-The principal selects a minimal sufficient team, separates parallel write
-ownership, and re-evaluates when evidence changes. A local identity match is not
-proof that every role was executed in this candidate. Unavailable native,
-browser, .NET, cloud or private-holdout tests stay explicitly not verified.
+<a id="to-be-and-acceptance-without-unsupported-claims"></a>
+
+## Como decidir o próximo passo?
+
+Junte obrigação, artefato, testes, lacunas e decisão de quem recebe. Inclua metadados Git e bytes. Teste erros plausíveis, compare as exigências da publicação com os resultados e respeite as restrições observadas no cliente.
+
+O coordenador escolhe a menor equipe suficiente, separa as escritas paralelas e reavalia mudanças. Exija testes delimitados e revisão independente antes de publicar. Marque explicitamente o que ficou sem verificação, como execução nativa, navegador, .NET, nuvem ou conjunto privado.

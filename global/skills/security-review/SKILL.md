@@ -3,15 +3,16 @@ name: security-review
 description: Execute revisão de segurança de alterações de autenticação, autorização, dados sensíveis ou superfícies externas.
 ---
 
-# security-review
+# Um cliente consegue ver dados de outra conta?
 
-**Exemplo de uso.** Um cliente consegue ver dados de outra conta?
+Se a mudança envolver acesso entre contas, experimente este cenário. Use duas contas fictícias autorizadas em ambiente local controlado. Defina o que cada uma pode consultar. Inclua uma verificação de que a regra do servidor recusa o acesso indevido, mesmo que a interface esconda a opção.
 
-Uma resposta útil para esse exemplo inclui regra de autorização e teste negativo com contas sintéticas autorizadas. Adapte o exemplo ao escopo autorizado.
+## Onde a confiança muda?
 
+Mapeie o que precisa de proteção, quem pode agir e onde os dados cruzam limites de confiança. Nesse modelo de ameaças, inclua autorização no servidor, sessões, risco de injeções, segredos, dependências e serviços expostos.
 
-1. Faça modelo de ameaças e enumere limites de confiança.
-2. Verifique autorização no servidor, sessões, injeções, segredos, dependências e exposição de serviços.
-3. Prefira testes locais não destrutivos e ambiente autorizado.
-4. Documente achados com impacto e evidência; solicite aprovação para testes intrusivos.
-5. Escalone S13/S14/S15 e revisor G01 em riscos altos.
+## Como relatar o que encontrou?
+
+Prefira testes locais não destrutivos em ambiente autorizado. Peça aprovação antes de qualquer teste intrusivo. Registre o impacto e a evidência de cada achado sem expor dados sensíveis.
+
+Em riscos altos, acione S13, S14, S15 e o revisor independente G01.

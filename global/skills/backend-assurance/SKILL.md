@@ -3,14 +3,15 @@ name: backend-assurance
 description: Valide mudanças em APIs, lógica de negócio, contratos, transações e persistência.
 ---
 
-# backend-assurance
+# Uma requisição repetida cria outro pedido?
 
-**Exemplo de uso.** Uma requisição repetida cria outro pedido?
+Adapte a análise à regra do servidor que você precisa verificar. No exemplo a seguir, a regra é registrar cada compra uma única vez.
 
-Uma resposta útil para esse exemplo inclui estado antes e depois da repetição e teste do caso concorrente. Adapte o exemplo ao escopo autorizado.
+A tela travou depois do clique em “Comprar”. A pessoa tenta de novo. Para descobrir o que aconteceu, compare o estado dos pedidos antes da primeira tentativa, após ela e depois da repetição.
 
+1. Localize a rota da API, o contrato e a regra de negócio. Que condição deve continuar verdadeira mesmo se duas requisições chegarem juntas?
+2. Confira a validação e a autorização para aquele recurso. Quem pode agir sobre esse pedido?
+3. Siga a gravação até as integrações. Verifique concorrência, efeito de repetições (idempotência), transações e erros. O que fica salvo se uma etapa falhar?
+4. Rode os testes unitários, de integração e de contrato pertinentes com dados controlados e seguros. Se houver risco de concorrência, inclua o caso simultâneo.
 
-1. Localize endpoints, domínio, invariantes e contratos reais.
-2. Analise validações, autorização por recurso, concorrência, idempotência, transações, erros e integrações.
-3. Rode testes unitários, integração e contrato pertinentes com fixtures seguras.
-4. Consulte S08/S09/S10/S11/S18 conforme risco; declare testes não executados.
+Conforme o risco, consulte S08, S09, S10, S11 ou S18. Informe o que os testes mostraram e quais ainda não executou.

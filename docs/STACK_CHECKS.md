@@ -1,14 +1,14 @@
-# Explicit native stack regression checks
+# A ferramenta faltou ou o comportamento mudou?
 
-**Como separar falta de ferramenta de uma regressão?** Identifique a pilha exigida e o comportamento que diferencia um caso correto de um defeituoso. Registre o ambiente e a primeira divergência. Veja a [aceitação de domínio](DOMAIN-ACCEPTANCE.md) para ensaios mais amplos.
+<a id="explicit-native-stack-regression-checks"></a>
+
+Um teste .NET terminou com erro. Antes de investigar o código, descubra se o SDK chegou a compilar o cenário. Registre ambiente e primeira divergência. Para ensaios mais amplos, veja a [aceitação de domínio](DOMAIN-ACCEPTANCE.md).
 
 [Guia por função](GUIA.md)
 
-`guardian_stack_checks.py` runs only the fixed, reviewed source fixtures under
-`eval/stack-fixtures`. It does not execute candidate-generated code, install a
-toolchain, launch a model, open a browser, contact a provider or modify a global
-Codex configuration. Ordinary `unittest` runs fast protocol checks with mocks;
-native .NET builds occur only through the explicit run command.
+## Qual comando devo escolher?
+
+A primeira linha mostra a prévia. A segunda executa as três tecnologias. A última concentra o teste no PowerShell. Escolha uma pasta nova onde você tenha autorização para gravar. O verificador preserva relatórios existentes.
 
 ```powershell
 python -B tools/guardian_stack_checks.py
@@ -16,69 +16,52 @@ python -B tools/guardian_stack_checks.py --run --out work/stack-run-001
 python -B tools/guardian_stack_checks.py --run --stack powershell --out work/ps-run-001
 ```
 
-Output directories must be new; no existing evidence is overwritten. Fixtures
-are bounded, link-checked, copied into the dedicated directory and compared
-again after execution. Each runtime is version-probed first. Commands use argv
-without a shell. Profiles, Node preload options, telemetry, automatic tools-path
-addition, ASP.NET certificate generation and build servers are disabled where
-applicable. .NET uses a new CLI/package/cache directory, a NuGet configuration
-with all package sources cleared, no PackageReferences, an explicit offline
-restore and `build --no-restore`. An absent SDK/reference pack remains blocked;
-there is no download fallback. MSBuild parent Directory.Build imports are disabled.
+`guardian_stack_checks.py` executa só os cenários fixos e revisados de `eval/stack-fixtures`. Os testes comuns com `unittest` simulam o protocolo. A compilação .NET exige execução explícita.
 
-The reviewed fixtures contain no external network calls, but this harness is
-**not an OS network-isolation attestation**. Effective filesystem/network
-restrictions still come from the execution environment. Run these checks only
-under existing authorization for the dedicated local output directory. The
-directory retains per-command stdout/stderr and a structured report; diagnostics
-can contain local paths and should remain local.
+O verificador trabalha com cenários fixos. Não executa código candidato nem chama modelos. Também não instala ferramentas, abre navegadores, contata provedores ou muda configurações globais do Codex.
 
-## Discriminating scenarios
+<a id="discriminating-scenarios"></a>
 
-| Stack | Baseline and controlled faults | What remains unverified |
-|---|---|---|
-| Node.js | Optional-field absence versus explicit null after JSON serialization; strict enum rejection versus tolerant preservation; invalid form navigation; preserving draft input on navigation | Actual HTTP consumers, framework/DOM behavior, browser accessibility, assistive technology and production UI |
-| .NET8 target using installed SDK/shared framework | DI rejects singleton→transient→scoped capture; scope factory produces distinct disposed instances; cancellation before an in-memory commit has no effect; post-commit cancellation preserves acknowledgment | Real database/EF transactions, ASP.NET request aborts, distributed commit, provider-specific behavior and production services |
-| PowerShell7 | Literal bracket-containing filenames, WhatIf without mutation, cancellation before writing, rejection of a real reparse **ancestor** component | All Windows reparse types, hostile concurrent filesystem races, general OS isolation and arbitrary administration scripts |
+## Que diferença procurar em cada tecnologia?
 
-Each stack executes one baseline plus four faulty variants. A faulty variant is
-accepted as a successful negative check only when it emits the exact expected
-failing assertion and exits **1**. Any other assertion, an arbitrary exit1, a
-dependency/import failure or a timeout does not count as detecting the intended
-fault. Exit codes and unavailable checks are preserved. Missing tools/protocol
-remain `BLOCKED`; assertion mismatches are `FAILED`.
+| Tecnologia | Comportamento observado | O que ainda exige outro ambiente |
+| --- | --- | --- |
+| Node.js | Campo ausente ou nulo após serializar JSON, enumeração estrita ou tolerante, navegação de formulário inválido e preservação do texto digitado | Consumidores HTTP, frameworks, DOM, acessibilidade, tecnologia assistiva e interface real |
+| .NET 8 com SDK e framework instalados | Injeção de dependências rejeita captura `singleton → transient → scoped`. A fábrica cria instâncias distintas e descartadas. Cancelar antes da gravação em memória impede o efeito. Depois da gravação, preserva a confirmação. | Banco real, Entity Framework, interrupções ASP.NET, gravação distribuída, provedores e produção |
+| PowerShell 7 | Nomes literais com colchetes, `WhatIf` sem alteração, cancelamento antes da escrita e rejeição de redirecionamento em diretório ancestral | Outros tipos de redirecionamento do Windows, concorrência hostil, isolamento do sistema e scripts administrativos gerais |
 
-PowerShell creates a junction on Windows, or a symlink where supported, whose
-target is another directory within the same dedicated fixture root. It never
-points at user documents or production. No recursive cleanup is performed by
-the fixture. If link creation is denied, the baseline records that subcheck as
-`NOT_AVAILABLE` and the dedicated faulty reparse variant exits3 and remains
-`BLOCKED`. A separately authorized execution environment may run the same
-reviewed fixture; the harness never bypasses the sandbox itself.
+Cada tecnologia tem um controle correto e quatro variantes defeituosas. Uma variante só demonstra o defeito esperado quando falha **na verificação prevista e com código 1**.
 
-## Evidence and scope
+- **`FAILED`** indica divergência de asserção. Compare o identificador observado com o previsto.
+- **`BLOCKED`** indica ferramenta ou protocolo indisponível. Erro de importação, tempo esgotado ou código 1 por outra causa não contam como detecção.
 
-The report binds exact fixture and harness SHA256 values, actual runtime versions, actual
-exit codes, failed/unavailable check IDs and the distinction between baseline
-success and expected-fault rejection. It explicitly keeps browser, model,
-production and OS-isolation verification false. These are executable synthetic
-regressions addressing narrow role obligations; they do not certify a model,
-specialist, private holdout or professional superiority.
+No teste PowerShell, uma junção no Windows ou um link simbólico compatível aponta para outra pasta dentro do próprio cenário. Não há limpeza recursiva. Se o sistema negar a criação, o controle registra `NOT_AVAILABLE` nesse item. A variante específica sai com código 3 e fica `BLOCKED`. Mantenha o sandbox. Só repita em outro ambiente se houver autorização para ele.
 
-During implementation on Windows, the reviewed execution recorded Node24.11.0,
-.NET SDK10.0.403 targeting net8.0, and PowerShell7.6.5. All15 variants matched
-their predeclared assertions in the final authorized run, including the real
-junction negative. The earlier sandbox run honestly retained the reparse block
-and a faulty WhatIf test-fixture assumption; the latter was corrected without
-weakening its assertion. Re-run the command to establish evidence for another
-revision/environment; this paragraph is not an acceptance receipt.
+### O que o verificador prepara?
 
-## Primary references used
+Ele limita os arquivos, verifica links, copia os cenários e volta a comparar os bytes após executar. Consulta versões e passa os argumentos diretamente, sem shell. Quando aplicável, desliga perfis, pré-carregamento do Node, telemetria, inclusão automática de caminhos, geração de certificados ASP.NET e servidores de compilação.
 
-- [Node24.11.0 strict assertions](https://nodejs.org/download/release/v24.11.0/docs/api/assert.html): precise typed assertion failures.
-- [.NET restore](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-restore): control explicit versus implicit restore and configured package sources.
-- [.NET dependency-injection guidance](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines): scope lifetime and singleton capture.
-- [PowerShell7.6 CmdletBinding](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_functions_cmdletbindingattribute?view=powershell-7.6): SupportsShouldProcess and confirmation behavior.
+Para .NET, cria diretórios próprios de CLI, pacotes e cache. Desativa importações `Directory.Build` dos diretórios acima, limpa as fontes NuGet e dispensa `PackageReferences`. Restaura offline e usa `build --no-restore`. Se faltar SDK ou pacote de referência, registra bloqueio sem baixar substitutos.
 
-These references inform the checked-in scenarios. They are not an external
-authorization, a claim of broad standards compliance or a newly installed dependency.
+<a id="evidence-and-scope"></a>
+
+## O que guardar no relatório?
+
+Confira os SHA-256 do cenário e do verificador, versões reais, códigos de saída e IDs que falharam ou ficaram indisponíveis. Separe o êxito do controle da rejeição esperada das variantes. Guarde as saídas e erros localmente, pois podem conter caminhos pessoais.
+
+Os cenários não fazem chamadas externas. O ambiente determina o isolamento de arquivos e rede. Navegador, modelos, produção e isolamento do sistema continuam sem verificação. Testes sintéticos delimitados não certificam competência profissional, avaliação privada ou superioridade.
+
+**Exemplo histórico.** No Windows, a primeira tentativa registrou bloqueio de redirecionamento e uma premissa incorreta no cenário `WhatIf`. A equipe corrigiu a premissa e preservou a exigência.
+
+A execução autorizada final com Node 24.11.0, SDK .NET 10.0.403 para net8.0 e PowerShell 7.6.5 confirmou as 15 variantes, incluindo a junção real. Repita para outra revisão ou ambiente.
+
+<a id="primary-references-used"></a>
+
+## Onde conferir os conceitos?
+
+- [Asserções estritas do Node 24.11.0](https://nodejs.org/download/release/v24.11.0/docs/api/assert.html) para diferenciar tipos.
+- [Restauração .NET](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-restore) para conferir fontes e restauração implícita.
+- [Injeção de dependências .NET](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines) para entender escopos e captura por singleton.
+- [CmdletBinding no PowerShell 7.6](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_functions_cmdletbindingattribute?view=powershell-7.6) para `SupportsShouldProcess` e confirmação.
+
+As referências explicam as escolhas dos cenários. Elas não instalam dependências, concedem autoridade ou comprovam conformidade geral.

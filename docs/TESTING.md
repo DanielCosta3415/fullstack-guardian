@@ -1,8 +1,14 @@
-# Testes do Guardian 2.4.3
+# Testes do Guardian 2.4.4
+
+Você alterou uma frase do guia. Precisa chamar 39 agentes para conferir se um link ainda funciona?
+
+Para links internos e exemplos documentados, na raiz do código, use `python -B -m unittest discover -s tests -p test_documentation.py -v`. Depois leia a página como se fosse seu primeiro contato com o projeto. Um destino existente ainda pode apontar para a seção errada.
+
+[Guia por função](GUIA.md) · [Validação dos agentes](VALIDATION.md) · [Migração](UPGRADE_240.md)
 
 ## Escolha o menor teste que responde à pergunta
 
-Execute a partir da raiz do código. A coluna final delimita o que cada sucesso permite afirmar.
+Leia a primeira coluna e escolha uma linha. A última coluna mostra até onde o resultado permite ir.
 
 | Pergunta | Comando | Alcance |
 |---|---|---|
@@ -15,20 +21,36 @@ Execute a partir da raiz do código. A coluna final delimita o que cada sucesso 
 | A suíte Python está verde? | `python -B -m unittest discover -s tests -v` | Testes descobertos no ambiente atual. Registre omissões, falhas, erros e tempo |
 | Os agentes realmente executaram? | [Validação nativa](VALIDATION.md) | Exige execução autorizada e evidência de cada sessão |
 
-Para uma mudança pequena, selecione primeiro a regressão relevante. A suíte completa pode levar dezenas de minutos. O verificador com `--suite` limita a etapa interna a 2.400 segundos. A descoberta direta acima não usa esse temporizador externo. Preserve a saída completa e diferencie uma interrupção de uma reprovação.
+### A execução parou. Falhou?
 
-**Modelo de registro.** Informe revisão, sistema, versão do Python, comando, casos previstos e observados, duração, falhas e lacunas. Uma execução interrompida após 18 sucessos significa 18 casos observados e restante pendente.
+Imagine que você viu 18 sucessos e o terminal fechou. Registre **18 casos observados e o restante pendente**. Para chamar algo de regressão, identifique o caso que falhou, o resultado esperado e a diferença encontrada.
+
+A suíte completa pode levar dezenas de minutos. No verificador com `--suite`, a etapa interna tem limite de 2.400 segundos (40 minutos). A descoberta direta com `unittest` acima não usa esse temporizador externo. Guarde a saída completa em local apropriado.
+
+Ao compartilhar o resultado, responda a estas perguntas.
+
+1. **Onde?** Anote a revisão, o sistema e a versão do Python.
+2. **Como?** Guarde o comando, os casos previstos e a duração.
+3. **O que aconteceu?** Separe sucessos, falhas, erros, casos ignorados e itens que faltou executar. Remova dados privados antes de compartilhar.
+
+### O teste teria detectado o defeito?
+
+Um script que apenas imprime um exemplo pode sair com código zero mesmo com a aplicação quebrada. Compare um controle correto com um defeito conhecido. Em `AUDIT`, o teste deve revelar a falha prevista. Em `BUILD`, execute outra vez após a correção e confira o novo comportamento.
 
 ## Cobertura e histórico
 
-Consulte [os comandos e limites de cada ambiente](UPGRADE_240.md). Os resultados de versões anteriores abaixo são históricos.
+Para conferir o código, use `python -m unittest discover -s tests -v`, `python tools/guardian.py validate` e `python tools/guardian.py eval`. A suíte inclui instalador, preservação de configurações, ciclo de vida, proteção de caminhos, roteamento, relatórios e empacotamento. Confira [comandos e limites por ambiente](UPGRADE_240.md).
 
-Execute `python -m unittest discover -s tests -v`, `python tools/guardian.py validate` e `python tools/guardian.py eval`. A suíte inclui instalador, preservação de configurações, ciclo de vida, proteção de caminhos, roteamento, relatório e empacotamento.
+### Quando o teste usa minha cota?
 
-Os 29 papéis foram executados individualmente em casos controlados na preparação original Windows. A release 2.1.0 acrescenta smoke nativo em instalação de projeto nova (A00, IAM, G01, G02). Consulte [VALIDATION](VALIDATION.md) e [evidência sanitizada](evidence/windows-native.json).
+| Se você executar… | O que esperar |
+| --- | --- |
+| `python tools/test_native_agents.py` | Prévia sem chamadas de modelo. |
+| O mesmo comando com `--run --out DIRETORIO_NOVO` | Teste básico real com conta Codex autenticada. Exige autorização e consome cota. |
+| O mesmo comando com `--run --all --out DIRETORIO_NOVO` | Execução real dos 29 perfis centrais em sessões distintas, também com consumo de cota. |
 
-`python tools/test_native_agents.py` não consome quota. Com `--run --out DIRETORIO_NOVO`, a suíte executa o smoke; `--run --all --out DIRETORIO_NOVO` exige todos os 29 agentes em sessões distintas. Somente as execuções nativas com `--run` usam a conta Codex autenticada e consomem cota. Não fazem parte do CI sem credenciais.
+A integração contínua (CI) sem credenciais testa código e instalação nas combinações de sistema e Python. Para avaliar um modelo em determinado cliente, observe uma execução nesse cliente. Nuvem, produção, recuperação real, navegador e as 132 capacidades em projetos reais exigem verificações específicas.
 
-Exit 0 de um script que apenas imprime uma fixture não valida comportamento de aplicação. Defeitos intencionais devem falhar nos casos AUDIT; correções BUILD precisam passar após as mudanças.
+### Posso aproveitar os resultados antigos?
 
-Cloud, produção, recuperação real, navegador e todas as 132 capacidades de projetos reais continuam dependentes de verificação apropriada. A matriz do GitHub testa código e instalação com Python em cada OS, não a execução do modelo em todos os clientes.
+Use-os como referência. A preparação original no Windows exercitou os 29 papéis individualmente em casos controlados. A versão 2.1.0 acrescentou uma verificação nativa em instalação nova de projeto com A00, IAM, G01 e G02. Veja a [validação](VALIDATION.md) e a [evidência sem dados privados](evidence/windows-native.json). Registre sua revisão à parte.

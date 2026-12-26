@@ -1,170 +1,102 @@
-# Release acceptance and global rollout
+# Como decidir se uma versão pode sair?
 
 **O que falta para publicar uma versão?** Fixe a revisão, o ZIP e a política. Se o conteúdo mudar após os testes, identifique as evidências invalidadas e refaça as verificações afetadas. Um ZIP preparado localmente não representa uma publicação.
 
 [Guia por função](GUIA.md)
 
-Every candidate requires explicit acceptance for its exact revision. A successful package build or a
-local AI review does not promote it to stable. Pin every acceptance result to
-the final commit and exact ZIP. A version/manifests change creates a new commit
-and invalidates earlier revision-specific release evidence.
+Imagine que você corrigiu só o número da versão no manifesto depois dos testes. Pode aproveitar a aprovação anterior? A mudança gera outro commit. Vincule cada resultado ao commit final e ao ZIP exato. Compilar o pacote ou receber parecer local de IA não promove a versão a estável.
 
-## Release profiles
+<a id="release-profiles"></a>
+## Qual política o operador escolheu?
 
-`strict` remains the compatible default below. An operator can explicitly choose
-`operator-autonomous` when human PR approval and a dedicated remote native test
-are outside the product's accepted release process. This deliberate policy choice
-is recorded, rather than treated as a missing approval or a completed remote test.
-See [the autonomous release policy](AUTONOMOUS_RELEASE_POLICY.md) for its required
-corroborated local 39-profile execution and distinct native G01/G02 advisory
-reviews. CI, the isolated grader and exact signed ZIP provenance remain remote
-requirements under both profiles. There is no automatic fallback between them.
+- `strict` continua sendo o padrão compatível. Exige aprovação humana da proposta de mudança (PR) e execução nativa remota dedicada.
+- `operator-autonomous` depende de uma escolha explícita do operador que exclui essas duas atividades. Registre essa decisão. A [política autônoma](AUTONOMOUS_RELEASE_POLICY.md) exige execução local comprovada de 39 perfis e pareceres nativos independentes G01 e G02.
 
-## Required release evidence for strict
+Ambas mantêm integração contínua (CI), avaliador isolado e procedência assinada do ZIP exato como requisitos remotos. Se faltar infraestrutura, a ferramenta não muda de política.
 
-1. Full CI matrix and actual installed-runtime tests for the final commit.
-2. Local native 39-profile smoke with real case-directory checks, then the
-   explicit native workflow's private-safe artifact on the same commit.
-   Public typed reasoning observations are a separate evaluation layer.
-3. Executed isolated grader acceptance, without skipped backend tests.
-4. Independent G01/G02 and a current, authorized independent human PR review.
-5. GitHub OIDC build provenance verified for the downloaded ZIP and commit.
-6. Installation, update, rollback and uninstall of that exact remote package
-   in disposable user and project layouts, preserving existing settings.
-7. An explicit operator release decision. The verifier never publishes.
+<a id="required-release-evidence-for-strict"></a>
+## Se você usa `strict`, o que precisa reunir?
 
-`tools/guardian_release_gate.py --verify-external` checks actual GitHub workflow,
-artifact, review and signed provenance evidence. Never generate a substitute
-JSON approval, count local logs as the remote native workflow, or approve a PR as
-if an independent human. Changing release policy is an explicit operator decision;
-unavailable infrastructure alone never selects a less restrictive profile.
+1. Matriz completa de CI e testes reais do ambiente instalado no commit final.
+2. Teste nativo local dos 39 perfis com verificações nos diretórios reais dos casos. Em seguida, artefato do fluxo nativo explícito no mesmo commit, sem dados privados. Observações públicas de raciocínio estruturado são outra avaliação.
+3. Aceite do avaliador isolado sem pular testes do mecanismo.
+4. G01 e G02 independentes, mais aprovação humana atual, autorizada e independente da PR.
+5. Procedência da compilação via GitHub OIDC verificada para o ZIP baixado e o commit.
+6. Instalação, atualização, reversão e remoção desse pacote remoto em layouts descartáveis de usuário e projeto, preservando configurações existentes.
+7. Decisão explícita do operador.
 
-### Requirement matrix and decision receipt
+Use `tools/guardian_release_gate.py --verify-external` para conferir fluxos, artefatos, revisões e procedência assinada do GitHub. Nunca fabrique aprovação em JSON, simule uma pessoa independente ou apresente registros locais como execução remota.
 
-`core/release-policy-matrix-v1.json` is the versioned requirement matrix for
-`inspect`, external verification and their `requirement_receipt` output. The
-verifier rejects missing, duplicated or downgraded policy rows. Each requirement
-records whether it is required, its verification method, its observed status and
-concrete evidence references. Status is one of `not_verified`,
-`verified_external`, `verified_local`, `manual` or `not_applicable`. A `manual`
-row explicitly remains **unverified by this tool**; neither a model claim nor
-the mere presence of that row satisfies it.
+<a id="requirement-matrix-and-decision-receipt"></a>
+### Como interpretar o recibo?
 
-Both profiles require independent G01 **and** G02 advisory reviews. Strict also
-requires the human PR approval and remote native workflow; those activities do
-not replace either specialist. Supply `--advisory-review G01.json
---advisory-review G02.json` under either profile, using the native-session and
-claim binding described in [the autonomous policy](AUTONOMOUS_RELEASE_POLICY.md).
-They remain local, same-account mutable evidence even under strict. No claim of
-human authentication or stronger host isolation is inferred from that choice.
+`core/release-policy-matrix-v1.json` define os requisitos de `inspect`, da verificação externa e da saída `requirement_receipt`. Linhas ausentes, duplicadas ou enfraquecidas são rejeitadas. Leia a obrigação, o método e as referências concretas antes de interpretar o estado.
 
-Older strict invocations can still check remote workflows, human reviews and
-provenance without those two reports. Their receipt then has
-`external_checks_passed=true`, **`policy_acceptance_passed=false`**, and
-`independent_G01_G02` in `pending_verifier_checks`; the CLI exits 2. Imported
-approval JSON, incomplete/duplicate reviews, stale commit/ZIP claims or an
-unbound native final cannot satisfy the specialist gate.
+| Estado | Como ler |
+|---|---|
+| `verified_external` ou `verified_local` | Confira a prova externa ou local indicada. |
+| `not_verified` | A comprovação continua pendente. |
+| `manual` | A ferramenta não verificou o item. Exija a prova manual, mesmo se o modelo alegar sucesso. |
+| `not_applicable` | Confira o motivo da exclusão na política escolhida. |
 
-`policy_acceptance_passed` has the explicit scope
-`AUTOMATED_VERIFIER_REQUIREMENTS_ONLY`. It requires every external/local check
-in the selected matrix. `complete_release_acceptance_passed` additionally
-includes manual obligations and remains false while they are outstanding.
-The local preliminary smoke under strict, installation/recovery of the exact
-downloaded remote ZIP under both profiles, and the operator release decision
-are separate manual obligations. CI distribution tests cover CI-built fixtures;
-they do not prove recovery of the exact downloaded, signed release ZIP.
-Keep reviewed evidence for those obligations with the release. The verifier
-does not authenticate a manual disposition, perform the release decision,
-publish, or confer production authorization.
+**Armadilha frequente.** A verificação externa passou, mas a CLI saiu com código 2. Uma chamada antiga de `strict` pode verificar fluxos remotos, revisão humana e procedência sem os dois pareceres. Nesse caso você verá `external_checks_passed=true`, `policy_acceptance_passed=false` e `independent_G01_G02` em `pending_verifier_checks`.
 
-## Native runner provisioning
+Nas duas políticas informe `--advisory-review G01.json --advisory-review G02.json`. Vincule sessão e declarações como descreve a [política autônoma](AUTONOMOUS_RELEASE_POLICY.md). Pareceres incompletos, repetidos, antigos, sem resposta final vinculada ou aprovação JSON importada falham. Os registros locais continuam mutáveis pela mesma conta. A escolha de política não autentica pessoas nem amplia o isolamento.
 
-The native workflow is manual and requires an authenticated Windows runner with
-the `guardian-native` label. It must first be registered on the repository's
-default branch. Dispatching an unregistered workflow on a feature branch cannot
-substitute for registration. Do not merge unrelated changes to bootstrap it.
+`policy_acceptance_passed` cobre apenas `AUTOMATED_VERIFIER_REQUIREMENTS_ONLY`, todas as verificações locais e externas da matriz escolhida. Já `complete_release_acceptance_passed` fica falso enquanto houver obrigações manuais pendentes.
 
-Provision only a dedicated, disposable machine with an operator-authorized
-Codex login, a reviewed commit and the intended repository access. Do not copy
-the developer's auth.json to a hosted runner or store it as a repository secret.
-Do not register a persistent public-repository runner on a personal workstation
-as an incidental installation step. Runner registration, the VM and login need
-their own authorization and lifecycle controls. See GitHub's
-[workflow dispatch documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-and [runner security guidance](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions).
+Guarde com a versão as provas do teste local preliminar em `strict`, da instalação e recuperação do ZIP remoto assinado nas duas políticas e da decisão do operador. A CI testa pacotes próprios. Ainda é preciso testar a recuperação do ZIP baixado. O verificador não autentica decisões manuais, publica ou autoriza produção.
 
-## Artifact preparation and verification
+<a id="native-runner-provisioning"></a>
+## Como preparar a máquina de execução nativa?
 
-The existing `release.yml` workflow can prepare a signed artifact without
-publishing a GitHub release. Dispatch it explicitly on the reviewed branch.
-Download the `guardian-release` artifact into a new workspace directory, verify
-its GitHub attestation with repository, source digest and signer workflow, then
-verify ZIP membership, all manifest hashes and CRC before extraction.
+Registre primeiro o fluxo manual na branch padrão do repositório. Dispará-lo antes disso em outra branch não resolve. Evite integrar mudanças alheias só para preparar o fluxo.
 
-Use the downloaded package's `tools/verify_distribution.py` with a short,
-workspace-owned `--temp-dir` to exercise disposable user/project lifecycle and
-all ten packs. This command does not change the real global installation.
-Preserve the workflow ID, commit, artifact digest, manifest and test report.
+Use uma máquina Windows dedicada, descartável e autenticada, com etiqueta `guardian-native`, commit revisado, login Codex autorizado e acesso previsto ao repositório. O registro, a máquina virtual e o login precisam de autorização e ciclo de vida próprios.
 
-Canonical release builds use committed bytes from a clean checkout. Working
-tree CRLF conversions can change archive hashes despite a clean Git status.
-Do not apply a CI artifact's signature to a different locally built ZIP.
+Não copie `auth.json` do desenvolvedor para o executor hospedado nem o armazene como segredo do repositório. Não registre uma estação pessoal como executor persistente de repositório público durante a instalação. Consulte [execução manual](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) e [segurança dos executores](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions).
 
-## Global update and rollback
+<a id="artifact-preparation-and-verification"></a>
+## Como verificar o arquivo que o leitor vai baixar?
 
-Run the exact accepted package's installer in dry-run first. Preserve the
-current receipt, user-owned configuration and backups. The installer recognizes
-only legacy v2.0/v2.1 policy heading/EOL formatting drift with otherwise identical
-nonempty instructions. Any semantic policy edit, malformed marker, changed owned
-file or modified configuration remains a conflict requiring explicit review.
-Unmanaged bytes outside the policy block remain intact; transaction rollback
-restores the complete previous file, including its formatting.
+1. Dispare `release.yml` explicitamente na branch revisada. Isso prepara um artefato assinado sem publicar uma versão no GitHub.
+2. Baixe `guardian-release` em uma pasta nova. Confira a atestação do GitHub com repositório, hash da fonte e fluxo assinante. Antes de extrair, verifique a lista de arquivos, todos os hashes do manifesto e o CRC.
+3. Use `tools/verify_distribution.py` do pacote baixado com `--temp-dir` curto dentro da área de trabalho. Teste usuário, projeto e dez pacotes em locais descartáveis. A instalação global real permanece intacta.
+4. Guarde ID do fluxo, commit, hash do artefato, manifesto e relatório.
 
-Only after the release decision and filesystem permission grant, apply the
-global update, run doctor/catalog/evaluation, verify optional pack ownership
-and confirm real native role discovery. Hooks remain opt-in and require native
-trust review; installing agents/skills never silently enables global hooks.
+A construção canônica usa bytes versionados de uma cópia limpa. Conversões de fim de linha CRLF podem alterar o hash mesmo com Git limpo. Nunca transfira a assinatura da CI para outro ZIP local.
 
-## Qualification and product claims
+<a id="global-update-and-rollback"></a>
+## E se precisar voltar à versão anterior?
 
-The 103 public open scenarios are evaluation designs. Use
-`guardian_professional_review.py` for scoped artifacts and criteria, never to
-authenticate a person or certify expertise from imported JSON. AI advisory
-reviews, external unauthenticated records and objective checks remain separate.
-Private holdout requires a separate evaluator-controlled OS/account and secret
-cases. Live A/B requires its explicitly isolated authentication. Missing external
-dependencies block those claims; installing the package cannot create them.
+Simule o instalador do pacote aceito. Preserve recibo, configuração pessoal e backups. O instalador reconhece diferenças antigas de cabeçalho ou quebra de linha das políticas v2.0 e v2.1 apenas com instruções idênticas e não vazias. Pare e revise se o sentido mudou, os marcadores estão incorretos ou houve edição de arquivo gerenciado ou configuração.
 
-## Explicit independent reviewer without repository write access
+Os bytes pessoais fora do bloco continuam intactos. A reversão transacional restaura o arquivo anterior inteiro, inclusive a formatação.
 
-The external verifier accepts repeatable `--trusted-reviewer LOGIN` options. The
-operator must name trusted reviewer accounts explicitly for that invocation;
-there are no default personal accounts and no trust inferred from conversation,
-PR text, local JSON or artifact content. For the operator-named reviewer:
+Só aplique a atualização global após decisão de lançamento e permissão do sistema de arquivos. Rode diagnóstico, catálogo e avaliação. Confira a propriedade dos pacotes opcionais e a descoberta nativa real dos perfis. Ganchos globais exigem opção explícita e análise de confiança nativa. Instalar agentes ou skills não os ativa automaticamente.
+
+<a id="qualification-and-product-claims"></a>
+## O que você pode dizer sobre competência?
+
+Use `guardian_professional_review.py` para artefatos e critérios dos 103 cenários públicos. Separe sugestões de IA, pareceres externos sem autenticação e verificações objetivas. Um JSON não autentica uma pessoa nem prova especialização.
+
+Uma avaliação privada requer conta e sistema controlados por avaliador independente e casos secretos. Comparação A/B real exige autenticação isolada explícita. Sem esses recursos, mantenha as conclusões pendentes.
+
+<a id="explicit-independent-reviewer-without-repository-write-access"></a>
+## O revisor precisa poder escrever no repositório?
+
+Em `strict` o operador pode repetir `--trusted-reviewer LOGIN` para identificar contas confiáveis nessa execução. Não há conta pessoal padrão. Conversa, PR, JSON local e artefatos não atribuem confiança. Veja como indicar o revisor.
 
 ```powershell
-python tools/guardian_release_gate.py --verify-external --repo OWNER/REPO --revision EXACT_COMMIT --artifact EXACT.zip --ci-run CI_ID --native-run NATIVE_ID --grader-run GRADER_ID --pr-number PR_ID --trusted-reviewer cleitonncosta
+python tools/guardian_release_gate.py --verify-external --repo OWNER/REPO --revision EXACT_COMMIT --artifact EXACT.zip --ci-run CI_ID --native-run NATIVE_ID --grader-run GRADER_ID --pr-number PR_ID --trusted-reviewer LOGIN --advisory-review G01.json --advisory-review G02.json
 ```
 
-Use actual values for every placeholder. This option authorizes recognizing an
-existing GitHub review from that account even when its repository association is
-`NONE`; it does not invite the person, grant access, request a review, contact
-anyone or create an approval. No collaborator/write permission is required just
-to recognize a deliberately named independent reviewer.
+Substitua `LOGIN` pela conta escolhida pelo operador e os demais parâmetros pelos valores da revisão. Aponte os dois arquivos de parecer para os registros verificados. A opção reconhece uma revisão existente no GitHub mesmo com associação `NONE`, sem precisar de permissão de escrita. Ela não convida, concede acesso, solicita revisão, envia mensagens ou cria aprovação.
 
-The account must still be a GitHub `User`, differ from the PR author (compared
-case insensitively), and have an actual `APPROVED` review on the exact commit.
-The latest decisive review state per account applies; dismissal and changes
-requested revoke an earlier approval, and an outstanding authorized changes
-request blocks acceptance even if another reviewer approved. Comments do not
-substitute for approval or clear a requested change. Existing OWNER/MEMBER/
-COLLABORATOR authorization remains available. Bot reviews, self-approval and
-old-commit approval cannot satisfy this gate, including for explicitly named
-accounts. Login syntax is validated before any network request.
+Confira estas condições antes de concluir.
 
-The explicit account allowlist authenticates neither competence nor personal
-independence beyond the recorded GitHub account and different PR author. The
-operator remains responsible for choosing an appropriate reviewer. Workflow
-revision/results, native individual acceptance, isolated grader evidence and
-signed ZIP provenance are still required. Passing the verifier never authorizes
-publication by itself.
+- A conta é `User`, diferente do autor da PR mesmo ignorando maiúsculas. Precisa ter registrado `APPROVED` no commit exato. A sintaxe do login é validada antes da rede. As autorizações `OWNER`, `MEMBER` e `COLLABORATOR` continuam disponíveis.
+- Vale a última decisão de cada conta. Revisão descartada ou pedido de alteração revoga a aprovação anterior. Um pedido autorizado pendente bloqueia o aceite mesmo com outra aprovação. Comentários não aprovam nem resolvem pedidos.
+- Robôs, autoaprovação e revisão de commit antigo não contam, mesmo em conta nomeada.
+
+Escolher alguém qualificado e independente cabe ao operador. A lista só identifica a conta e a diferença em relação ao autor. Mantenha as provas da revisão e resultados dos fluxos, aceite nativo individual, avaliador isolado e procedência do ZIP. A publicação exige decisão separada.

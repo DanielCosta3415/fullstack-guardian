@@ -1,53 +1,40 @@
-# Especialização e avaliação discriminante — contratos 1.1.0
+# Como avaliar a especialização de um perfil? · Contratos 1.1.0
 
 **Quando um especialista demonstrou domínio?** Compare o escopo da tarefa, o método empregado e as verificações independentes. Execute variações com dados diferentes. Um perfil disponível, uma tarefa concluída e uma competência demonstrada respondem a perguntas distintas.
 
 [Guia por função](GUIA.md)
 
-Os 39 contratos profissionais foram aprofundados a partir dos 67 itens da auditoria
-da revisão `f20bb5a`. Cada item conserva seu identificador em `procedure` e
-`definition_of_done`; os gatilhos de ferramenta e as condições de consumo agora
-identificam o comportamento e o cenário da especialidade. São instruções e
-critérios de trabalho, não credenciais profissionais nem concessões de ferramentas.
+Abra `docs/audit-role-remediation.json`. Escolha um dos 67 itens da auditoria de `f20bb5a` e procure seu identificador em `procedure` e `definition_of_done`. Você consegue apontar a mudança, a verificação específica, o teste local, o protocolo nativo e o que ainda falta aceitar?
 
-`docs/audit-role-remediation.json` relaciona todos os itens com mudanças, checks
-específicos, teste local, protocolo nativo, resultado de aceitação e o restante
-não verificado. **Não interpretar 67 registros como 67 aceitações completas.**
-As quatro correções locais de oráculo, listas de capacidades e política de gate
-possuem regressões próprias; os outros itens têm aprofundamento contratual,
-subescopo local e protocolo para sua stack real. A revisão independente e a
-execução real continuam necessárias para as alegações que dependem delas.
+Os 39 contratos explicam quando usar ferramentas e como receber o resultado de cada especialidade. Essas instruções não concedem ferramentas nem credenciais profissionais.
+
+**Por que 67 registros não significam 67 aceites?** As quatro correções locais de referência, listas de capacidades e política de aprovação têm regressões próprias. Os demais itens detalham o contrato, um recorte local e o protocolo de teste nas tecnologias reais. Onde a afirmação depender de execução real ou revisão independente, exija essas provas.
 
 ## Três camadas distintas
 
-1. Os 103 casos públicos existentes continuam sendo projeções data-only de
-   desenvolvimento. O protocolo passa de 2 para **3**: uma tarefa pronta requer
-   evidência não vazia, conhecida e não contraditória. Os resultados dos fixtures
-   antigos foram preservados; resultados históricos não são reclassificados.
-2. `eval/professional-depth/catalog.json` define **39 exercícios de desenvolvimento**,
-   um por papel, com tarefa, stack real necessária, implementação defeituosa
-   plausível, expectativa independente, critérios, consumidor e limites. O harness
-   executa somente implementações confiáveis allowlisted. Há transações SQLite
-   reais com rollback/reabertura/lock, watermark com tie-breaker, assinatura HMAC
-   sobre bytes, rotação limitada, transporte/resolver inteiramente em memória,
-   cache, consumidores wire e máquinas de estado. Os modelos de foco/SSR/DI não
-   são execução de browser, AT, framework frontend ou .NET. A assinatura HMAC de
-   fixture não certifica JWT/OIDC nem uma cadeia de assinatura de fornecedor.
-3. O **protocolo nativo por papel** permite preparar e conferir recibos da stack
-   observada: versão, revisão exata, controle positivo/negativo, argv/exit/motivo,
-   artefato/digest e cobertura de cada critério, ou justificativa explícita de não
-   verificado. O produtor e o consumidor precisam coincidir com a atribuição do
-   caso e ser distintos. O checker é data-only: sua saída permanece
-   `produced_pending_independent_corroboration`; não autentica execução, identidade
-   de sessão, semântica da conclusão ou aceite do consumidor.
+### 1. Consegue interpretar os dados?
 
-Nenhum código, shell, comando, URL ou modelo fornecido por candidato é executado
-por este harness. Não há chamadas externas, pagamento, apply de infraestrutura,
-modificação de configuração global ou autorização adicional.
+Nos 103 casos públicos de desenvolvimento, avaliamos somente recortes dos dados. O protocolo avançou de 2 para **3**. Para considerar uma tarefa pronta, exija evidência não vazia, conhecida e sem contradições. Preserve os resultados históricos com o protocolo original.
+
+### 2. O teste percebe uma falha plausível?
+
+Em `eval/professional-depth/catalog.json` há 39 exercícios, um por perfil. Escolha um. Procure tarefa, tecnologias exigidas, implementação defeituosa, resposta de referência independente, critérios, consumidor e limites.
+
+O executor usa apenas implementações confiáveis permitidas. Você encontrará transações SQLite com reversão, reabertura e bloqueio, marcadores de progresso com desempate, autenticação HMAC sobre bytes, rotação limitada, transporte e resolução em memória, cache, consumidores de dados transmitidos e máquinas de estado.
+
+Veja onde a simulação termina. Modelos de foco, renderização no servidor (SSR) e injeção de dependências (DI) não executam navegador, tecnologia assistiva, framework de interface ou .NET. O exemplo HMAC também não certifica JWT, OIDC ou a cadeia de assinatura de um fornecedor.
+
+### 3. Quem pode confirmar o resultado real?
+
+No recibo nativo de cada perfil, confira versão, revisão exata, controles positivo e negativo, argumentos, código de saída, motivo, arquivo, hash e cobertura de cada critério. Se faltou prova, registre o motivo. Produtor e consumidor precisam corresponder à atribuição do caso e ser pessoas ou agentes distintos.
+
+O validador lê dados e retorna `produced_pending_independent_corroboration`. Ainda falta confirmar execução, identidade da sessão, sentido da conclusão e aceite pelo consumidor.
+
+O executor não roda código, shell, comandos, URLs ou modelos do candidato. Também não faz chamadas externas, pagamentos, alterações de infraestrutura ou configuração global nem amplia permissões.
 
 ## Comandos reproduzíveis
 
-Na raiz do repositório:
+Comece na raiz do repositório. Substitua `caminho/recibo.json` por um recibo real antes de usar `check`.
 
 ```powershell
 python -B tools/guardian_professional_depth.py validate
@@ -61,59 +48,34 @@ python -B tools/guardian_catalog.py
 python -B tools/generate_catalog_docs.py --check
 ```
 
-`template` gera um ponto de partida intencionalmente não aprovado, com revisão e
-stack ainda não observadas. Não preencher recibos a partir do plano: executar os
-checks autorizados da aplicação, preservar logs reais e obter corroboração
-independente. Cada entrada `coverage` usa `<case_id>:criterion:<n>` e referencia
-IDs dos checks declarados ou uma razão de não verificado; nenhuma obrigação
-pode desaparecer por não haver ferramenta. Checks negativos passam quando a
-asserção esperada de rejeição é satisfeita (`exit_code=0` do teste), e não por
-qualquer falha de importação/processo.
+**O modelo de recibo saiu sem aprovação. É um erro?** Esse é o ponto de partida de `template`. Execute as verificações autorizadas na aplicação, preserve registros reais e peça confirmação independente. Nunca preencha observações a partir do plano.
 
-Todos os exercícios locais têm controle correto e implementação defeituosa
-plausível; o teste confirma que o mutante produz observação diferente da
-expectativa predefinida. A execução invertida dos casos independentes testa
-dependência de ordem/estado compartilhado. A renomeação de IDs do grafo é outro
-metamorfismo. Isso não afirma robustez geral a toda transformação ou escalonamento.
+Use `<case_id>:criterion:<n>` em cada entrada `coverage`. Referencie verificações declaradas pelo ID ou explique a ausência. Uma obrigação continua existindo se faltar a ferramenta.
+
+Para entender um controle negativo, compare a implementação correta com a versão defeituosa preparada (mutante). O teste passa com `exit_code=0` ao confirmar a rejeição pelo motivo previsto. Uma falha de importação ou do processo não serve.
+
+Inverta a ordem dos casos independentes para detectar estado compartilhado. Renomeie IDs no grafo para observar se o comportamento esperado se mantém. São duas transformações de teste, sem garantia para todas as ordens ou transformações.
 
 ## Calibração, repetições e incerteza
 
-`calibrate` aceita observações **públicas de desenvolvimento** já produzidas,
-vinculadas por digest a uma política anterior à execução. A política fixa modelo,
-effort, ambiente, dataset, unidade de custo, mínimos e erro máximo por família.
-O módulo não muda modelo/effort nem executa uma avaliação de LLM por conta própria.
+Já tem observações públicas de desenvolvimento? `calibrate` compara os registros à política fixada por hash antes da execução. Ela define modelo, esforço, ambiente, dados, unidade de custo, mínimos e erro máximo por família. O módulo preserva modelo e esforço e não inicia avaliação de modelo por conta própria.
 
 ```powershell
 python -B tools/guardian_professional_depth.py calibrate --result caminho/tentativas.json --policy caminho/politica.json
 ```
 
-Cada tentativa contém `case_id`, `attempt`, `outcome` (`passed`, `failed`,
-`not_run`, `inconclusive`), `latency_ms`, `cost` (`kind`, `amount`),
-`policy_sha256` e `binding` igual ao da política. O digest do dataset deve ser
-`guardian_qualification.digest(catalog)` da revisão atual. A política tem
-`schema_version=1`, `partition=PUBLIC_DEVELOPMENT`, `binding` com `model`,
-`effort`, `environment_sha256`, `dataset_sha256`, `cost_unit`, e `families`
-indexadas pelo harness, cada uma com `min_observations` e `max_error_rate`.
+Confira os arquivos nesta ordem.
 
-O resumo preserva numerador/denominador, erros, não executados/inconclusivos,
-intervalo de Wilson de 95% e quantidade de amostras de latência. Custo estimado,
-medido e desconhecido permanecem separados, na unidade fornecida. Contexto ou
-política divergente, caso desconhecido, tentativa duplicada, custo/latência
-não finitos e partição de holdout privada são recusados. Ausência de observações
-é incerteza, nunca acurácia perfeita. Sucesso de subescopo não autoriza promoção;
-autenticidade/independência de tentativas e qualificação de agente continuam
-não verificadas por um documento JSON.
+1. **Política.** Exija `schema_version=1` e `partition=PUBLIC_DEVELOPMENT`. Em `binding`, confira `model`, `effort`, `environment_sha256`, `dataset_sha256` e `cost_unit`. Use `guardian_qualification.digest(catalog)` da revisão atual. Em `families`, cada família indexada pelo executor exige `min_observations` e `max_error_rate`.
+2. **Tentativa.** Inclua `case_id`, `attempt`, `outcome` (`passed`, `failed`, `not_run` ou `inconclusive`), `latency_ms`, `cost` (`kind` e `amount`), `policy_sha256` e o mesmo `binding`.
+3. **Resumo.** Leia numerador, denominador, erros, ausências, resultados inconclusivos, intervalo de Wilson de 95% e número de amostras de latência. Separe custo estimado, medido e desconhecido na unidade fornecida.
+
+Se houver divergência de contexto ou política, caso desconhecido, tentativa repetida, custo ou latência não finitos ou conjunto privado reservado, a ferramenta recusa a entrada. Sem observações, a precisão é desconhecida. Um recorte aprovado não autoriza promoção. O JSON sozinho não comprova autenticidade, independência ou qualificação.
 
 ## Fonte única e compatibilidade
 
-`capability_summary()` deriva listas completas e tipadas do contrato. S04 expõe
-suas 33 capacidades de revisão e G01 as 132; listas legadas concorrentes e remoção
-de IDs (incluindo 4.13 e 10.6) falham no pré-voo. O catálogo continua proprietário
-da identidade e das instruções-base, e os contratos dos métodos/capacidades.
-As 39 TOMLs e os playbooks são derivados, sem editar permissões ou modelos.
+De onde vêm as listas? `capability_summary()` deriva as capacidades tipadas do contrato. Confira 33 para a revisão de S04 e 132 para G01. Listas antigas concorrentes e remoção de IDs, inclusive 4.13 e 10.6, reprovam a verificação inicial.
 
-O formato de contrato continua schema v1; o conteúdo profissional atual passa
-a `contract_version=1.1.0` e os resultados precisam declarar essa versão.
-Versão/hash antigos não são silenciosamente promovidos à revisão nova. Identidades
-técnicas, títulos profissionais, ownership da taxonomia e papéis de revisão foram
-preservados. Confira a versão do pacote nas [notas de versão](../RELEASE_NOTES.md). O identificador do contrato e a versão do pacote evoluem separadamente.
+O catálogo define identidade e instruções básicas. Os contratos definem métodos e capacidades. Os 39 arquivos TOML e os roteiros derivam dessas fontes sem mudar modelos ou permissões.
+
+**Qual versão informar?** O formato continua no esquema v1. Os resultados precisam declarar `contract_version=1.1.0`. Mantenha hashes e versões antigas associados à revisão que os gerou. Identidades técnicas, títulos profissionais e responsáveis pela taxonomia e revisão foram preservados. Confira a versão separada do pacote nas [notas de versão](../RELEASE_NOTES.md).

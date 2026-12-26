@@ -1,48 +1,45 @@
-# Historical platform roadmap · 2.2.0-dev.1
+# Como a plataforma começou? · 2.2.0-dev.1
 
 **Quais eram as metas originais?** Registro histórico. Para saber o que pode ser demonstrado hoje, consulte o [estado por revisão](COMPLETION-STATUS.md). Preserve as datas e os critérios anteriores ao comparar decisões.
 
 [Guia por função](GUIA.md)
 
-Archived snapshot of the platform foundation. For the current source, see
-[VERSION](../VERSION) and the [migration guide](UPGRADE_240.md).
+Imagine abrir a proposta quando a branch `feat/guardian-platform-foundation` trazia a prévia `2.2.0-dev.1` e a `main` estável ainda estava em `2.1.0`. O que você pediria antes de aprovar? A prévia exigia integração contínua (CI) e ainda não tinha certificação para produção. Para voltar ao presente, confira [VERSION](../VERSION) e a [migração](UPGRADE_240.md).
 
-**Development preview:** `2.2.0-dev.1` on `feat/guardian-platform-foundation`.  
-**Stable branch at the time:** `main` was at `2.1.0`.
-**Status:** engineering preview with required CI, not a certified production release.
+<a id="features-implemented-in-the-pr"></a>
+## O que entrou na proposta?
 
-## Features implemented in the PR
+1. **Quem faz o quê?** Havia 29 roteiros centrais com verificações por tarefa, 12 contratos de etapas e 12 skills correspondentes no Codex.
+2. **Posso acrescentar perfis?** Dez pacotes opcionais usavam registro local, simulação antes de aplicar e verificações de colisão, travessia de caminhos, links simbólicos e pontos de nova análise do Windows.
+3. **Em que ordem?** Um grafo sem ciclos ordenava especialistas e revisões conforme o risco, com limites de aprovação e validação do formato das provas.
+4. **Onde executar?** A CLI exigia instruções escritas por tarefa, Git limpo, cópia de trabalho isolada, checkpoints persistentes, prazo e recuperação manual após falha. A verificação nativa opcional consultava metadados locais.
+5. **Como incorporar?** `tools/guardian_integrate.py` oferecia prévia e aplicação explícita. Recusava arquivos sem rastreamento ou protegidos, planos de alto risco e destinos com mudanças locais. Exigia revisão humana e confirmação SHA-256. Aplicava um patch sem commit. Testar, enviar e implantar continuavam separados.
+6. **Como comparar?** O ensaio opcional usava instruções com hash, mesmo modelo e esforço, avaliador externo e métricas ausentes identificadas. Um gerador determinístico produzia três casos sintéticos.
+7. **E se a instalação falhar?** Havia simulação, trava exclusiva, backup, troca atômica por arquivo e recuperação separada para interrupções.
+8. **Onde conferir?** Um diário local encadeava hashes e indicava evidência ausente sem presumir autenticação. Havia script de aceite Windows e testes Python unitários e de integração na CI.
+9. **De onde veio o ZIP?** A prévia tinha versão própria, ZIP reproduzível, manifesto SHA-256 e fluxo manual ou por tag para atestar a origem via OIDC antes de enviar. Só integrar código não emitia atestado.
+10. **Quem procurava falhas?** CodeQL para Python em commits, propostas e semanalmente. Uma varredura isolada não certifica segurança.
 
-1. **29 core specialist playbooks** with task-specific checks, 12 lifecycle stage contracts and 12 corresponding Codex skills.
-2. **Ten opt-in specialist packs**, a local registry, path-traversal / symlink / Windows reparse checks, identity collision detection and explicit dry-run-first pack management.
-3. **Risk-bounded plan DAGs** with specialist selection, review ordering, approval boundaries and schema-level evidence checks.
-4. **Codex CLI executor**, requiring written per-task briefs, a clean Git baseline, an isolated worktree, persistent checkpoints, timeouts and manual recovery after failure. Optional native subagent verification checks local session metadata; no native success is presumed.
-5. **Worktree integration preview / explicit apply** (`tools/guardian_integrate.py`). It rejects untracked and protected files, high-risk plans and dirty targets. Requires human review and exact SHA-256 confirmation. It applies an **uncommitted** patch; tests, commits, pushes and deployment remain separate.
-6. **Optional comparative benchmark runner**, explicit hashed candidate guidance, same model/effort, an external grader and transparent missing token metrics. A deterministic three-case synthetic fixture generator is supplied.
-7. **Installation hardening**, atomic per-file replacement, exclusive lock, backups, dry-run and a separate interrupted-transaction recovery tool. Multi-file crash atomicity is not claimed.
-8. **Local hash-chained journal**, reporting of missing evidence without invented authentication, Windows native acceptance script and Python unit/integration CI.
-9. **Release supply-chain safeguards**: distinct prerelease version, reproducible ZIP and SHA256 manifest; separate tag/manual GitHub workflow for OIDC-attested archive provenance verified before upload. **No attestation has been issued merely by merging these changes.**
-10. **Security scanning:** CodeQL Python workflow on commits/PRs and weekly schedule. A scan is not a formal security certification.
+<a id="what-the-tests-establish"></a>
+## O que você podia concluir dos testes?
 
-## What the tests establish
+Confira a última revisão da proposta. A matriz previa Windows, Ubuntu e macOS com Python 3.11 a 3.13. Casos sintéticos cobriam isolamento das cópias Git, recusa de estado corrompido ou falha, instalação seletiva e reversão de pacotes, contratos independentes de SDK, recuperação, integração por hash, avaliação independente e reprodução do ZIP.
 
-The GitHub CI matrix runs on Windows, Ubuntu and macOS with Python 3.11–3.13. Synthetic tests validate Git worktree isolation, state corruption/failure refusal, selective pack install/rollback, SDK-agnostic lifecycle contracts, recovery, hash-confirmed integration, independent grading and release archive reproducibility. **Inspect the PR's actual latest checks**; do not reuse a previous green check after code changes.
+Se a CLI era simulada, você só observava o executor. Ainda precisava demonstrar a criação de um agente nativo e a adequação do patch ao pedido.
 
-Tests with mocked Codex CLI prove harness behavior only. They do **not** demonstrate that a native subagent was spawned or that a generated code patch satisfies user requirements.
+<a id="remaining-real-environment-requirements"></a>
+## O que dependia do ambiente real?
 
-## Remaining real-environment requirements
+- **Windows.** A opção `scripts/Validate-WindowsCodex.ps1 -RunNative` exigia Desktop ou CLI compatível e autenticado, acesso local e cota do usuário. Era preciso verificar sessões filhas e os 29 perfis.
+- **Comparação.** Repetir ensaios pareados com .NET, API e consistência financeira, verificar independência do avaliador e informar incerteza. Os três casos de Python eram só um teste inicial.
+- **Procedência e segurança.** Executar o fluxo autorizado, conferir atestação assinada do GitHub, revisar ameaças com uma pessoa independente, testar permissões, arquivos hostis e falhas injetadas e corrigir achados do CodeQL.
+- **Operação e nuvem.** Integrar com aprovação humana em aplicativos representativos, ensaiar incidentes e restauração, conferir políticas de credenciais, locatários e acesso a modelos e obter autorização de produção. Sistemas inacessíveis permaneciam sem comprovação.
+- **Interrupção.** Cancelar ou reconectar sessões dependia de APIs nativas. O executor externo parava para evitar efeitos duplicados. O instalador não garantia atomicidade entre arquivos, recuperação de toda trava antiga ou reversão após qualquer queda de energia.
+- **Cota.** Ajustar esforço automaticamente exigia telemetria confiável exposta pelo Codex. Não invente valores.
 
-- **Native Windows acceptance:** run the opt-in `scripts/Validate-WindowsCodex.ps1 -RunNative` on an authenticated supported Codex Desktop/CLI environment, inspect child-session records and the 29 roles. This needs the user's local access and quota.
-- **Real controlled benchmark:** execute multiple paired runs against more representative tasks (including .NET, API and financial consistency), verify grader independence and report statistical uncertainty. The included three-case Python fixture is only a smoke test.
-- **Provenance:** trigger the authorized tag/manual release workflow and verify GitHub's actual signed attestation before publishing a package. A pinned action does not itself sign anything before the workflow runs.
-- **Security:** independent human threat-model review, runtime permission testing, hostile filesystem/fault-injection tests and remediation of observed CodeQL findings before release.
-- **Operations and cloud:** human-approved integration in representative applications, real incident/restore drills, cloud credential/tenant policies, model entitlement checks and production release authorization. The software cannot guarantee behavior for inaccessible external systems.
-- **Long-running native subagents:** true cancellation and reconnection of in-progress Codex sessions is dependent on supported native APIs; the external executor fails closed after interruption rather than re-executing possible side effects.
-- **Installer:** OS-level multi-file atomicity across crashes, stale-lock recovery and rollback under every possible power-loss state are not guaranteed.
-- **Model routing:** automatically switching reasoning effort using trustworthy live quota telemetry remains unavailable unless exposed by the installed Codex interface; values must not be invented.
+<a id="stable-merge--release-conditions"></a>
+## Quando seria possível promover?
 
-## Stable merge / release conditions
+Retire a proposta do rascunho, confirme testes, revisão de código, procedência, preservação das configurações e aceite nativo Windows documentado. Uma versão final exige decisão explícita. Mantenha `2.2.0-dev.1` distinta de `2.1.0` e de uma plataforma certificada.
 
-Do not merge a draft PR or publish a stable version until required checks pass, code is reviewed, release provenance is verifiable, user configurations are preserved and the native Windows acceptance gate has documented results. A future final version requires an explicit release decision; `2.2.0-dev.1` must not be represented as `2.1.0` or a complete, certified platform.
-
-See [platform instructions](PLATFORM_ENGINEERING.md), [distribution](DISTRIBUTION.md) and [validation](VALIDATION.md).
+Continue em [plataforma](PLATFORM_ENGINEERING.md), [distribuição](DISTRIBUTION.md) ou [validação](VALIDATION.md).

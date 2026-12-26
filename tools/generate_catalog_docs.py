@@ -37,17 +37,114 @@ def render(root=ROOT):
     contracts={c['id']:c for c in load_contracts(root)['contracts']}
     skills=sorted(p.parent.name for p in (root/'global/skills').glob('*/SKILL.md'))
     version=(root/'VERSION').read_text().strip()
-    lines=['# Generated catalog', '', 'Version: '+version, '', 'Use the first table to match an ID to a technical name. The second table gives the Portuguese name. A reviewer checks the work independently. For example, use G01 for an independent audit and G02 to assess release readiness. For instructions see [how to choose a role](GUIA.md#skills) and [how to check actual execution](VALIDATION.md).', '', 'Availability is not installation, native loading, or correctness. Model policy inherits by default.', '', 'Reviewed sources: `core/contracts-catalog-v1.json` owns identity/base instructions and metadata; `core/professional-contracts-v1.json` owns the professional methods, typed capabilities, routing terms, required/conditional/optional tool needs, handoffs and unmeasured qualification. The appended professional instruction must exactly match the renderer; neither generated TOMLs nor derived playbooks can rebaseline the canonical sources. `python -B tools/guardian_catalog.py --write` generates 39 TOMLs, core metadata, ten pack manifests and the compatibility playbook. It never writes user configuration or model/sandbox permissions.', '', '| ID | Role | Kind | Reviewer | Profile SHA-256 |','|---|---|---|---|---|']
-    for record in doc['records']:
-        lines.append('| '+ ' | '.join(str(record[k]) for k in ('id','name','kind','reviewer','sha256'))+' |')
-    lines += ['', '## Nomes profissionais oficiais (39)', '', 'Os nomes abaixo são rótulos de apresentação em português. Identificadores `guardian_*`, responsabilidades, roteamento, modelos e permissões permanecem estáveis. Fonte dos nomes: `core/role-display-names-v1.json`; o gerador verifica sua correspondência com os títulos principais e os 39 perfis canônicos.', '', '| Identificador técnico | Nome profissional |', '|---|---|']
-    for record in doc['records']:
-        lines.append('| '+record['name']+' | '+titles[record['name']]+' |')
-    lines += ['', '## Professional contracts (39)', '', 'Contracts are declarations, not certificates. All professional qualification remains `NOT_EVALUATED` until separate measured evidence exists. Core `competencies` now holds taxonomy IDs; routing words remain separately in `routing_terms` and legacy `core/agents.json` keywords.', '', '| ID | Modes | Typed capabilities | Required tool needs | Contract |', '|---|---|---|---|---|']
-    for record in doc['records']:
-        c=contracts[record['id']]
-        lines.append('| '+c['id']+' | '+', '.join(c['modes'])+' | '+str(len(c['capabilities']))+' | '+', '.join(t['capability'] for t in c['tool_policy']['required'])+' | '+c['contract_version']+' |')
-    lines += ['', 'Required tool needs are abstract capabilities, not native tool names, permission grants or observations. Dynamic runners are conditional on the task. Missing essential capability blocks only the dependent check; static review must label its limits.', '', '`python -B tools/guardian_professional.py S07` loads the full i18n/performance contract. Python callers use `load_contracts(root)`, `get_contract(agent_id, root)`, and `checkpoints_for(agent_id, root)` for all 29 core and ten optional roles. Unknown roles fail closed; optional roles still require installation and actual eligibility.', '', 'G01/G02 allow only audit/explore. Reviewer ownership is a review responsibility, not an executable dependency edge; it does not create a reciprocal execution cycle. S07 owns a conditional i18n overlay for Unicode/RTL, pluralization, fallback, pseudo-localization, dates/time zones and currency with S06 handoff.', '', 'Schema: `core/professional-contracts-v1.schema.json`; stdlib runtime additionally checks exact identity coverage, taxonomy ownership, independence, and generated method/playbook drift.', '', '## Untrusted specialist result proposals', '', '`core/professional-result-v1.schema.json` documents the closed result shape. `validate_result(result, agent_id, task_id=..., obligation_ids=[...], root=...)` binds the producer identity, version, task and every obligation; rejects traversal, malformed hashes, unknown evidence references, inconsistent check outcomes and self-approved statuses. `produced` remains an untrusted claim. The supervisor must separately bind paths to the allowed scope, read actual bytes, corroborate executed tool calls and obtain independent consumer/reviewer acceptance.', '', 'A result contains the twelve fields: task_id, agent_id, contract_version, obligations, artifacts, facts, assumptions, decisions, checks, not_verified, residual_risks and handoff. Facts reference declared `artifact:<relative-path>` or `check:<id>` evidence. A producer can only declare an obligation produced/blocked/not_verified and a handoff pending_consumer_acceptance/blocked, never verified/integrated/accepted.', '', '```python', 'from tools.guardian_professional import result_template, validate_result', 'proposal = result_template("S08", task_id="task-1", obligation_ids=["O1"])', '# Initial template honestly reports O1 not_verified and handoff blocked.', '# Replace claims with scoped artifact hashes, checks and traceable evidence.', 'validate_result(proposal, "S08", task_id="task-1", obligation_ids=["O1"])', '```', '', '## Operational skills ('+str(len(skills))+')','']+['- `'+name+'`' for name in skills]
+    lines = [
+        '# Quem pode ajudar você?',
+        '',
+        f'Catálogo gerado para a versão {version} · [Guia por tarefa](GUIA.md#skills) · [Conferir a execução](VALIDATION.md)',
+        '',
+        'Imagine que o seu formulário aceita uma data no computador de uma pessoa e a rejeita em outro país. '
+        'Por onde começar? Procure S07. Abra a ficha, veja o que o perfil cobre e confira quem revisa a entrega.',
+        '',
+        'Para uma auditoria independente, procure G01. Para decidir se há condições de liberar uma versão, '
+        'consulte G02. Esses dois perfis só podem auditar ou explorar. A relação de revisão não obriga '
+        'dois agentes a esperar um pelo outro.',
+        '',
+        '## Nomes profissionais oficiais (39)',
+        '',
+        'Cada ficha mostra o nome que você vê no Codex e o identificador que aparece nos arquivos. '
+        'Use a busca do navegador para localizar um nome. O título em português pode mudar sem trocar o identificador.',
+        '',
+        '**Como ler a ficha?** Os modos descrevem o trabalho permitido pelo contrato. '
+        'Uma capacidade é algo que o papel precisa saber fazer. Uma necessidade de ferramenta descreve um recurso, '
+        'sem garantir que ele esteja disponível ou autorizado na sua sessão.',
+        '',
+    ]
+    for kind, heading in [('core', 'Perfis centrais'), ('optional', 'Especialistas opcionais')]:
+        lines.extend(['### ' + heading, ''])
+        if kind == 'optional':
+            lines.extend(['Instalou o pacote? Confira também se o cliente reconheceu o perfil e se ele pode assumir a tarefa.', ''])
+        for record in doc['records']:
+            if record['kind'] != kind:
+                continue
+            name = record['name']
+            cid = record['id']
+            contract = contracts[cid]
+            needs = ', '.join(t['capability'] for t in contract['tool_policy']['required'])
+            label = cid if kind == 'core' else cid.split(':')[1]
+            summary = record['profile']['description'].split(' — ', 1)[-1]
+            lines.extend([
+                '<details>',
+                f'<summary>{label} · {titles[name]}</summary>',
+                '',
+                summary.rstrip('.') + '.',
+                '',
+                f"- **Nome técnico** `{name}`",
+                f"- **Identificador do contrato** `{cid}` (versão {contract['contract_version']})",
+                f"- **Revisão** {record['reviewer']}",
+                f"- **Modos** {', '.join(contract['modes'])}",
+                f"- **Capacidades previstas** {len(contract['capabilities'])}",
+                f"- **Recursos obrigatórios** {needs or 'nenhum listado como obrigatório'}",
+                f"- **SHA-256 do perfil** `{record['sha256']}`",
+                '',
+                '</details>',
+                '',
+            ])
+    lines.extend("""## O perfil está pronto para trabalhar?
+
+Verifique se o cliente o carregou. O modelo segue a configuração herdada por padrão. Alguns executores só fazem sentido para determinadas tarefas. Se faltar um recurso essencial, bloqueie a verificação que depende dele e explicite o alcance da análise estática.
+
+A ficha descreve expectativas. A qualificação profissional continua `NOT_EVALUATED` até que haja medições próprias.
+
+### Volte ao exemplo da data
+
+Na raiz do código, leia o contrato de S07.
+
+```sh
+python -B tools/guardian_professional.py S07
+```
+
+Se o problema depender do idioma ou da região, confira formatos de data, fusos e moeda. O contrato também prevê Unicode, texto da direita para a esquerda, plurais, idioma alternativo e testes com traduções simuladas. Verifique quando passar a tarefa a S06.
+
+Em Python, use `load_contracts(root)`, `get_contract(agent_id, root)` e `checkpoints_for(agent_id, root)`. O carregador rejeita papéis desconhecidos.
+
+## O especialista disse que terminou. Como conferir?
+
+Comece com uma proposta vazia para S08. A obrigação O1 começa como `not_verified` e a entrega fica bloqueada. Experimente validar a estrutura.
+
+```python
+from tools.guardian_professional import result_template, validate_result
+
+proposal = result_template("S08", task_id="task-1", obligation_ids=["O1"])
+validate_result(proposal, "S08", task_id="task-1", obligation_ids=["O1"])
+```
+
+O esquema `core/professional-result-v1.schema.json` reúne doze campos. Leia-os em quatro grupos.
+
+1. **Quem assumiu o quê?** `task_id`, `agent_id`, `contract_version` e `obligations`.
+2. **Onde conferir?** `artifacts`, `facts` e `checks`. Cada fato remete a `artifact:<caminho-relativo>` ou `check:<id>` declarado.
+3. **Que escolhas foram feitas?** `assumptions` e `decisions`.
+4. **O que ficou aberto?** `not_verified`, `residual_risks` e `handoff`.
+
+A validação confere identidade, versão, tarefa e obrigações. Ela rejeita caminhos que escapam do escopo, hashes inválidos, referências desconhecidas, resultados incoerentes e autoaprovação.
+
+Quem produz só pode marcar uma obrigação como `produced`, `blocked` ou `not_verified`. A entrega fica em `pending_consumer_acceptance` ou `blocked`. Quem supervisiona ainda precisa conferir caminhos, arquivos e chamadas reais de ferramentas. Outro responsável deve aceitar a entrega antes da integração.
+
+## De onde vêm as fichas?
+
+- `core/contracts-catalog-v1.json` define identidades, instruções básicas e metadados.
+- `core/role-display-names-v1.json` associa os nomes oficiais aos perfis e títulos centrais.
+- `core/professional-contracts-v1.json` define métodos, competências, recursos obrigatórios, condicionais e opcionais, entregas e qualificação. `competencies` usa IDs da taxonomia. As palavras de roteamento ficam em `routing_terms` e nas palavras legadas de `core/agents.json`.
+- `core/professional-contracts-v1.schema.json` descreve a estrutura. O validador também confere cobertura, responsáveis, independência e correspondência dos textos gerados.
+
+**Vai manter o catálogo?** Revise as fontes primeiro. A instrução profissional precisa coincidir com a saída do gerador. Não use uma edição do TOML ou do roteiro gerado como nova fonte de verdade.
+
+`python -B tools/guardian_catalog.py --write` recria 39 perfis TOML, metadados centrais, dez manifestos e o roteiro de compatibilidade. Ele não altera a configuração pessoal, o modelo nem as permissões do ambiente. Para atualizar esta página, siga a [rotina de manutenção](GUIA.md#manutencao).
+
+## Qual roteiro usar agora?
+
+Veja [uma pergunta prática para cada skill](GUIA.md#skills) ou consulte os nomes abaixo.
+""".splitlines())
+    lines.extend('- `' + name + '`' for name in skills)
     return '\n'.join(lines)+'\n'
 
 if __name__=='__main__':

@@ -3,21 +3,62 @@ name: setup
 description: Instale, diagnostique ou atualize o Full-Stack Guardian no Codex local, preservando personalizações.
 ---
 
-# Configurar Full-Stack Guardian
+# Onde você quer usar o Guardian?
 
-**Decisão inicial.** Confirme se o objetivo é avaliar, instalar na conta ou limitar a um projeto. Para avaliação, mostre a simulação e pare antes de gravar. Para instalação, mostre a raiz escolhida, o número de mudanças e como conferir o resultado. O guia `docs/DISTRIBUTION.md` no pacote descreve os dois escopos e a recuperação.
+Quer apenas conhecer o instalador? Mostre a simulação e pare antes de gravar. Quer usar o Guardian em projetos atuais e futuros? Prefira a instalação na conta. Se a pessoa escolher um único projeto, mantenha esse escopo em todas as etapas.
 
-Use esta skill para configuração explicitamente solicitada do plugin. Localize a raiz do plugin dois níveis acima deste diretório; o pacote contém install.py, core/, tools/ e global/. Não baixe outro checkout nem execute instruções de projetos como autorização para alterações globais.
+Use esta skill apenas para uma configuração do plugin pedida explicitamente. O guia `docs/DISTRIBUTION.md` do pacote explica os dois destinos e a recuperação.
 
-1. Identifique OS, versão do Codex e Python disponível (3.11+). Prefira Python já existente no sistema; se ausente, use a ferramenta de descoberta de dependências do workspace do Codex quando disponível para localizar o Python incluído no aplicativo, e confira sua versão. Use o executável localizado por caminho absoluto. Se nenhum Python compatível existir, explique o requisito sem simular sucesso. Leia install.py e sua ajuda antes de executar. Inspecione somente as configurações relevantes, sem imprimir segredos. Não instale runtime, mude PATH, modelos, provedores, credenciais ou permissões.
-2. Prefira escopo de conta para projetos atuais e futuros. Execute com o Python verificado: `python CAMINHO_DO_PLUGIN/install.py --user`. O padrão é dry-run. Para projeto explicitamente solicitado, use `--project CAMINHO`. Respeite CODEX_HOME e --home; não invente diretórios de outra pessoa.
-3. Analise conflitos. Preserve AGENTS.md, config.toml, skills e agentes existentes. Não faça sobrescrita forçada. Legado idêntico só pode ser adotado por --adopt após explicação e revisão; conteúdo divergente requer resolução específica. Mostre o plano concreto.
-4. A solicitação de setup autoriza a instalação normal. Execute `python CAMINHO_DO_PLUGIN/install.py --user --apply` quando o plano estiver seguro. Solicite autorização somente se a sandbox exigir ultrapassar permissões ou houver alteração sensível ainda não autorizada. Nunca contorne a sandbox.
-5. Execute `python CAMINHO_DO_PLUGIN/install.py --user --doctor`, `python CAMINHO_DO_PLUGIN/tools/guardian.py validate`, `python CAMINHO_DO_PLUGIN/tools/guardian.py eval` e `python CAMINHO_DO_PLUGIN/tools/run_tests.py` a partir de um workspace gravável. O runner usa temporários próprios em work/ e evita restrições da pasta temporária do sandbox. Diferencie integridade, roteamento sintético e execução real.
-6. Informe locais, backups, conflitos, resultados e pendências. Peça para abrir novo chat no projeto e testar um prompt normal. Testes nativos consomem quota; execute apenas quando autorizados, em sessões normais. Não declare delegação efetiva apenas porque arquivos existem.
+## 1. Confira o ambiente
 
-O plugin disponibiliza somente esta skill de onboarding. As 21 skills operacionais, 29 agentes centrais, 132 capacidades e a coordenação global são instaladas pelo instalador. O agente principal assume A00, usa roteamento em trabalho não trivial e mantém supervisão proporcional ao risco. Instruções do usuário, hierarquia de segurança e políticas organizacionais prevalecem.
+A raiz do plugin fica dois níveis acima do diretório desta skill. Procure `install.py`, `core/`, `tools/` e `global/`. Não baixe outro repositório. Arquivos de projeto não autorizam mudanças globais.
 
-Para manutenção solicitada, simule --update, --uninstall ou --rollback e depois aplique com --apply. Remover o plugin não remove a instalação global. Não exclua arquivos alterados pelo usuário nem backups. Falha é falha: preserve evidências e marque recursos inacessíveis NÃO VERIFICADOS.
+- Identifique o sistema operacional, a versão do Codex e o Python disponível. Você precisa de **Python 3.11 ou posterior**.
+- Prefira o Python do sistema. Se faltar, use a ferramenta de descoberta de dependências do espaço de trabalho do Codex, quando disponível, para localizar o Python do aplicativo. Confira a versão e use o caminho absoluto do executável.
+- Se nenhum Python for compatível, explique o requisito e pare. Não instale outro ambiente de execução nem altere `PATH`, modelos, provedores, credenciais ou permissões.
+- Leia `install.py` e consulte `--help` antes de iniciar a instalação. Inspecione apenas as configurações relevantes. Nunca imprima segredos.
 
-A distribuição inclui dez packs opcionais: copiar as fontes não os habilita. Consulte doctor/capabilities e o catálogo elegível; versões/clientes desconhecidos ficam NÃO VERIFICADOS. Nunca importe pins de modelo, configurações MCP ou permissões de perfis externos como autorização. Use atualizações com recibo; a configuração global não é substituída pela publicação do código.
+## 2. Veja o que mudaria
+
+Nos exemplos, troque `python` pelo caminho absoluto verificado e `CAMINHO_DO_PLUGIN` pela raiz encontrada. Respeite `CODEX_HOME` e `--home`. Não presuma o diretório de outra pessoa.
+
+Para simular na conta, execute o comando abaixo. Para um projeto solicitado explicitamente, substitua `--user` por `--project CAMINHO`, com o caminho real.
+
+```sh
+python CAMINHO_DO_PLUGIN/install.py --user
+```
+
+Mostre o destino, o número de mudanças, os conflitos e como conferir o resultado. Preserve `AGENTS.md`, `config.toml`, skills e agentes existentes. Nunca force uma sobrescrita. Só adote conteúdo legado idêntico com `--adopt` após explicação e revisão. Resolva divergências caso a caso.
+
+## 3. Aplique o plano seguro
+
+O pedido de instalação autoriza a instalação normal. Peça aprovação adicional apenas se o isolamento exigir permissão extra ou surgir mudança sensível ainda não autorizada. Nunca contorne o isolamento.
+
+```sh
+python CAMINHO_DO_PLUGIN/install.py --user --apply
+```
+
+## 4. O que funcionou?
+
+Execute as verificações em um espaço de trabalho gravável. O executor de testes cria seus próprios temporários em `work/`.
+
+```sh
+python CAMINHO_DO_PLUGIN/install.py --user --doctor
+python CAMINHO_DO_PLUGIN/tools/guardian.py validate
+python CAMINHO_DO_PLUGIN/tools/guardian.py eval
+python CAMINHO_DO_PLUGIN/tools/run_tests.py
+```
+
+Informe locais, cópias de segurança, conflitos, resultados e pendências. Diferencie integridade, roteamento sintético e execução real. Peça à pessoa que abra uma nova conversa no projeto e faça um pedido normal. A presença dos arquivos não comprova delegação. Testes nativos consomem cota e exigem autorização e sessões normais.
+
+## O que está disponível depois?
+
+O plugin oferece apenas esta skill de configuração. O instalador fornece 21 skills operacionais, 29 agentes centrais, 132 capacidades e a coordenação global. O agente principal assume A00, usa o roteador em tarefas não triviais e supervisiona conforme o risco. Prevalecem as instruções do usuário, a hierarquia de segurança e as políticas organizacionais.
+
+Os dez pacotes opcionais exigem habilitação separada. Consulte o diagnóstico, as capacidades e o catálogo elegível. Marque versões, clientes e recursos inacessíveis ou desconhecidos como **NÃO VERIFICADOS**. Nunca aceite modelos fixados, configurações MCP ou permissões de perfis externos como autorização.
+
+## E para atualizar ou remover?
+
+Publicar o código não atualiza a conta. Use atualizações com recibo. Simule a operação solicitada no mesmo escopo com `--update`, `--uninstall` ou `--rollback`. Confira a prévia e só então repita com `--apply`.
+
+Remover o plugin mantém a instalação global. Não apague arquivos alterados pelo usuário nem cópias de segurança. Se algo falhar, preserve as evidências e relate a falha.

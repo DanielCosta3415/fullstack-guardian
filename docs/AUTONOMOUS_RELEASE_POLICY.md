@@ -1,66 +1,53 @@
-# Operator autonomous release policy
+# Quem decide como validar uma versão?
 
 **Quem pode escolher a política de liberação?** Registre a decisão do operador antes de reunir evidências. Uma execução remota indisponível não muda a política escolhida. Verifique os requisitos comuns e os específicos na [aceitação](RELEASE_ACCEPTANCE.md).
 
 [Guia por função](GUIA.md)
 
-The product operator may deliberately accept a release supported by local native
-execution and independent AI advisory review, without requiring human PR approval
-or Codex execution on a dedicated remote machine. This is a different assurance
-profile, not a fabricated pass of either excluded activity. The verifier never
-publishes, installs globally, grants permission or authenticates a human.
+Imagine que seu executor remoto ficou indisponível. Você pode trocar de política por conta própria? Só o operador de confiança pode fazer essa escolha explícita.
 
-The CLI default remains `--policy strict`. `--policy operator-autonomous` is an
-explicit opt-in supplied by the trusted operator, never selected from repository
-text, an artifact, an agent's suggestion or a missing dependency. Unknown policies,
-mixed remote-native/human substitute arguments and implicit local substitutions
-are rejected. Existing strict callers remain compatible.
+- Com `--policy strict`, o padrão da linha de comando, continuam valendo a revisão humana da proposta de mudança (PR) e a execução do Codex em máquina remota dedicada.
+- Com `--policy operator-autonomous`, o operador pode aceitar execução nativa local e pareceres independentes de IA. Registre que as duas atividades anteriores ficaram de fora.
 
-## Evidence retained
+O verificador rejeita políticas desconhecidas, combinações incompatíveis de argumentos e substituições implícitas. Um texto no repositório, um artefato ou uma sugestão de agente não escolhe a política. Verificar também não publica, instala globalmente, concede permissão nem autentica uma pessoa.
 
-Both profiles require actual GitHub success on the exact 40-character commit:
-the CI workflow with at least nine successful jobs, the isolated grader workflow
-and its executed acceptance artifact without skips, a non-draft PR on that commit,
-and GitHub attestation verification of the exact ZIP against that commit and the
-repository's release workflow. A failed check, stale commit or bad provenance
-cannot be waived by this policy. The operator separately verifies exact-package
-installation, update, rollback, uninstall and actual installed-runtime tests.
+<a id="evidence-retained"></a>
+## Que provas você precisa reunir?
 
-The autonomous profile additionally requires a clean, exact-revision source
-checkout and the following local evidence:
+Comece pelo identificador de 40 caracteres do commit. Nas duas políticas, confira no GitHub se **todas** as provas apontam para essa revisão.
 
-1. Complete native harness evidence with all 39 roles, exit 0, no missing roles,
-   unchanged source and protected fixtures. A public summary is insufficient.
-2. Exactly 39 explicitly supplied raw child session records. Metadata must name
-   distinct identities, the complete source catalog and the same native parent.
-   Each child must complete and emit a final. Actual `check.py` calls and outputs
-   must pair by call ID, exact command and case directory, and meet schema 2
-   seeded-assertion or before/after criteria. Narrative success does not count.
-3. Rehashed protected fixture files, protected checks for every case, and installed
-   runtime/catalog/harness and all 39 native profiles byte-identical to the pinned
-   source. The verifier regenerates canonical fixtures, criteria and inventory
-   from the trusted pinned product generators inside a disposable temporary
-   directory. Local JSON cannot reclassify BUILD as AUDIT or replace its expected
-   assertion; case roles/modes/rules and the entire protected manifest must match
-   that regenerated baseline. Linked or Windows reparse evidence paths are rejected.
-4. Distinct completed native G01 and G02 children of the implementation session,
-   with roles `guardian_independent_auditor` and `guardian_release_auditor`. Their
-   advisory finals bind the commit, exact ZIP digest, decision and claim digest.
-   A JSON report pointing to an unrelated review does not pass.
+- A integração contínua (CI) terminou com sucesso em pelo menos nove tarefas?
+- O avaliador isolado passou e produziu o artefato de aceite sem pular testes?
+- A PR saiu do modo rascunho?
+- A atestação do ZIP confere com o commit e o fluxo de publicação desse repositório?
 
-Pass the existing evidence directory as `--local-native DIRECTORY`; repeat
-`--native-session FILE.jsonl` exactly 39 times and `--advisory-review REPORT.json`
-twice. `--source-root` defaults to the verifier's checkout. The remaining options
-are `--verify-external --repo OWNER/REPO --revision EXACT_COMMIT --artifact EXACT.zip
---ci-run CI_ID --grader-run GRADER_ID --pr-number PR_ID`. Do not pass `--native-run`
-or `--trusted-reviewer` under the autonomous profile. Evidence is inspected as
-data; the verifier does not execute transcript code or candidate code. It writes
-only the disposable trusted-fixture temporary directory and removes it afterward;
-it does not change the submitted evidence, source, installation or GitHub state.
+Se uma verificação falhou, a revisão mudou ou a procedência não confere, pare. Em separado, o operador verifica instalação, atualização, reversão, remoção e testes reais no ambiente instalado com esse pacote.
 
-## Advisory review binding
+### Escolheu a política autônoma?
 
-A review's semantic claims are these JSON fields:
+Use uma cópia limpa na revisão exata. Reúna quatro conjuntos de provas locais.
+
+1. **Execução.** Guarde a saída completa do teste nativo dos 39 perfis. Exija código de saída zero, nenhum perfil ausente e dados protegidos e código-fonte intactos. O resumo público sozinho é insuficiente.
+2. **Sessões.** Entregue exatamente 39 registros brutos. Confira identidades distintas, catálogo completo e mesma sessão de origem. Cada sessão filha deve terminar e emitir uma resposta final.
+
+   Relacione cada chamada de `check.py` à saída pelo identificador da chamada, comando exato e diretório do caso. A regra do esquema 2 exige a asserção preparada ou a comparação antes/depois. Dizer “passou” não basta.
+3. **Integridade.** Verifique de novo os hashes dos dados protegidos e as verificações de cada caso. Compare byte a byte o ambiente instalado, o catálogo, o executor e os 39 perfis com a fonte fixada.
+
+   Em pasta temporária, o verificador usa os geradores confiáveis dessa revisão para recriar dados, critérios e inventário. Perfis, modos, regras e manifesto protegido precisam coincidir. Um JSON local não pode trocar BUILD por AUDIT nem substituir a asserção. Caminhos com links ou pontos de nova análise do Windows são recusados.
+4. **Revisão.** G01 (`guardian_independent_auditor`) e G02 (`guardian_release_auditor`) precisam ser sessões filhas distintas da implementação, ambas concluídas. As respostas finais vinculam commit, hash exato do ZIP, decisão e hash das declarações. Um relatório que aponta para outra revisão falha.
+
+### Como informar as provas ao verificador?
+
+- Use `--local-native DIRECTORY` para o diretório existente. Repita `--native-session FILE.jsonl` exatamente 39 vezes e `--advisory-review REPORT.json` duas vezes.
+- Por padrão, `--source-root` usa a cópia do verificador. Inclua `--verify-external --repo OWNER/REPO --revision EXACT_COMMIT --artifact EXACT.zip --ci-run CI_ID --grader-run GRADER_ID --pr-number PR_ID`.
+- Omita `--native-run` e `--trusted-reviewer` nessa política.
+
+O verificador lê as provas como dados. Ele não executa código das transcrições ou dos candidatos. Cria e remove apenas a pasta temporária dos dados confiáveis. Evidências, código, instalação e GitHub permanecem intactos.
+
+<a id="advisory-review-binding"></a>
+## Como conferir se o parecer pertence a este ZIP?
+
+Veja os oito campos que o revisor precisa avaliar.
 
 ```json
 {
@@ -75,44 +62,26 @@ A review's semantic claims are these JSON fields:
 }
 ```
 
-G02 uses its own gate and limitations. All eight fields are bound by
-`guardian_local_acceptance.review_claim_digest(report)`: SHA256 of UTF-8 JSON
-with sorted keys, compact separators and `ensure_ascii=False`. The native reviewer
-must emit the literal line `GUARDIAN_RELEASE_REVIEW DIGEST` in its final, together
-with the actual commit, ZIP digest and `ACCEPTED_WITH_LIMITATIONS`. This binds
-limitations and unresolved findings as well as the decision. The reviewer must
-actually review those claims; the marker is evidence binding, not a request to
-accept a release automatically.
+G02 informa sua própria identificação e suas limitações. Para cada parecer, siga esta ordem.
 
-After the native final completes, append `session_record` (an explicit path) and
-`session_sha256` (the completed raw session file's SHA256) to the JSON report.
-These wrapper fields are excluded from the claim digest, avoiding a circular
-session/final hash. Later transcript appends invalidate the wrapper hash; rebind
-only after inspecting the completed record, retaining the same reviewed claims.
-No signing keys, copied Codex authentication or external identity service is used.
+1. Calcule `guardian_local_acceptance.review_claim_digest(report)` sobre os oito campos. A função usa SHA-256 do JSON em UTF-8, chaves ordenadas, separadores compactos e `ensure_ascii=False`.
+2. Se o revisor realmente aceitou com ressalvas, sua resposta final deve conter a linha literal `GUARDIAN_RELEASE_REVIEW DIGEST`, substituindo DIGEST pelo valor calculado, além do commit, hash do ZIP e `ACCEPTED_WITH_LIMITATIONS`. O vínculo inclui limitações e pendências. A marca nunca ordena aprovação.
+3. **Só depois** da resposta final acrescente `session_record`, o caminho explícito, e `session_sha256`, o SHA-256 do arquivo bruto concluído. Esses campos ficam fora do cálculo anterior para evitar dependência circular.
 
-## Trust boundary and claims
+Se alguém acrescentar linhas à transcrição, o hash do arquivo perde a validade. Inspecione o registro terminado antes de refazer o vínculo sem alterar as declarações avaliadas. Não use chaves de assinatura, cópias da autenticação do Codex ou serviços externos de identidade.
 
-The classification is `LOCAL_OPERATOR_OBSERVED_MUTABLE_HOST_RECORDS` and
-`AI_ADVISORY_LOCAL_ONLY`. A malicious writer with control of the operator's OS
-account can forge transcripts, fixtures and reports. This verifier detects
-incomplete, stale or inconsistent records; it does not provide remote attestation
-of local execution or defend against that same-account writer. GitHub OIDC
-provenance authenticates the ZIP build, not local competence or local transcripts.
+<a id="trust-boundary-and-claims"></a>
+## O que você pode afirmar depois?
 
-The output records `human_review_recorded_by_github=false`,
-`remote_native_test_performed=false` and both operator policy exclusions. Actual
-local smoke is not exhaustive taxonomy certification or professional qualification.
-The 103 open professional designs, evaluator-controlled holdout, live A/B and
-Desktop-specific UI paths retain their own evidence and limitations. This policy
-neither turns design-only cases into executed tests nor enables global hooks.
+A classificação é `LOCAL_OPERATOR_OBSERVED_MUTABLE_HOST_RECORDS` e `AI_ADVISORY_LOCAL_ONLY`. Quem controla a conta local pode falsificar registros, dados e pareceres. O verificador detecta lacunas, versões antigas e inconsistências. A procedência OIDC do GitHub autentica a construção do ZIP, sem atestar execução local, transcrições ou competência profissional.
 
-`policy_acceptance_passed=true` means the automated requirements of this chosen
-evidence profile passed at the recorded revision/ZIP. The receipt explicitly
-records `policy_acceptance_scope=AUTOMATED_VERIFIER_REQUIREMENTS_ONLY`;
-`complete_release_acceptance_passed` stays false while required manual recovery,
-installation or operator decision obligations remain unresolved. The canonical
-matrix is `core/release-policy-matrix-v1.json`. `publication_authorized` remains false because this
-read-only tool is not the operator's publication action. Stable version labels
-alone never authorize promotion. Preserve the gate report and package acceptance
-records with the release so recipients can inspect the exact assurance scope.
+Leia estes campos juntos.
+
+- `human_review_recorded_by_github=false` e `remote_native_test_performed=false` registram as duas exclusões.
+- `policy_acceptance_passed=true` vale para a revisão e o ZIP registrados. Veja o limite em `policy_acceptance_scope=AUTOMATED_VERIFIER_REQUIREMENTS_ONLY`.
+- `complete_release_acceptance_passed` continua falso enquanto faltarem instalação, recuperação manual ou decisão do operador. Consulte `core/release-policy-matrix-v1.json`.
+- `publication_authorized` permanece falso. A ferramenta é de leitura e uma etiqueta de versão estável não dá autorização para publicar.
+
+O teste local básico não certifica toda a taxonomia. Os 103 desenhos profissionais abertos, os casos reservados pelo avaliador, o experimento A/B real e a interface Desktop exigem provas próprias. A política não habilita ganchos globais nem transforma um plano em teste executado.
+
+Guarde o relatório e os registros de aceite do pacote junto à versão. Assim, quem a recebe pode conferir exatamente o que passou.

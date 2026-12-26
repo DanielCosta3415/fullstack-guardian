@@ -1,48 +1,42 @@
-# Existing global native profile validation — 2.4.3
+# Existing global native profile validation — 2.4.4
 
-**First decide what you need to prove.** For a list only, run `python tools/test_native_agents.py --global-existing --all --include-packs` without `--run`. Confirm the planned scope and 39 names. If you have only the core installation, use the [29-role project preview](VALIDATION.md) and describe its different scope.
+## O Codex encontrou os perfis que instalei no meu usuário?
 
-**Before the live command below**, confirm quota, tool access, a fresh evidence directory and that the current checkout matches the installed bytes. A documentation change can change those bytes even if `VERSION` stays the same. Do not use a prior receipt to certify a different checkout.
+Imagine que 39 testes passaram em um projeto descartável. Ótimo! Mas de onde vieram os perfis? O teste padrão instala sua própria cópia. Para investigar o que o Codex encontra no seu perfil pessoal, escolha `--global-existing`.
 
-The default native harness installs a disposable project runtime. Its 39-role
-result proves that project installation, not global profile discovery.
+| Sua pergunta | Primeiro passo | Como ler a resposta |
+| --- | --- | --- |
+| Quais perfis entrariam no teste? | `python tools/test_native_agents.py --global-existing --all --include-packs` | Confira o escopo planejado e 39 nomes. Essa prévia não consome cota nem confirma carregamento. |
+| Instalei só o núcleo. E agora? | Faça a [prévia dos 29 perfis](VALIDATION.md) em modo de projeto. | O teste global exige também os dez pacotes opcionais. |
+| O cliente realmente consegue chamar cada perfil global? | Prepare a execução abaixo. | Ela consome cota e exercita o cliente de linha de comando (CLI). |
 
-After installing this exact reviewed source revision and all ten optional packs globally,
-run from a canonical source checkout whose bytes match the shipped archive:
+## Antes de gastar cota
+
+1. Use a cópia revisada do código que originou o pacote. Compare os arquivos com a instalação global, incluindo a documentação. Mesmo com `VERSION` igual, uma edição pode mudar os bytes.
+2. Confirme os dez pacotes, o acesso às ferramentas e a cota disponível. Escolha uma pasta nova e vazia para os registros. Substitua o caminho de exemplo.
+3. Execute a primeira linha e leia o diagnóstico. Só execute a segunda se você autorizou o piloto e a bateria de testes.
 
 ```powershell
 python -B tools/test_native_agents.py --diagnose
 python -B tools/test_native_agents.py --global-existing --all --include-packs --run --out C:/new-empty-evidence-directory
 ```
 
-`--run` authorizes account quota consumption for a pilot followed by the campaign.
-For supported non-interactive clients an operator may append
-`--approvals-reviewer auto-review` explicitly. See [preflight](UPGRADE_240.md).
-This mode installs nothing. It
-checks `CODEX_HOME` (or the usual user `.codex`), enabled agents, exact version,
-ownership receipts, all 39 profile bytes and all shipped runtime source bytes.
-It rejects same-name Guardian profiles or agent configuration in project ancestor
-directories because native global discovery would be ambiguous. The fixture
-project has no locally installed `.codex` profiles or `.guardian` runtime. A00
-uses the explicit global router. Children still execute the same real synthetic
-fixture checks, under the unchanged workspace-write sandbox and default model.
+Em clientes não interativos compatíveis, o operador pode escolher explicitamente `--approvals-reviewer auto-review`. Confira a [verificação prévia](UPGRADE_240.md).
 
-Global `config.toml` must not contain explicit mappings for any of the 39 Guardian
-names: those mappings could override profile discovery. Duplicate Guardian names
-under alias filenames in global `agents/` are also rejected. Validation never
-removes or rewrites such customizations and never follows a `config_file` target.
-Unrelated custom agent profiles and settings are preserved and accepted. Explicit
-profile/config TOML reads are bounded to 2 MB each.
+## Por que a verificação parou antes dos testes?
 
-Only explicit configuration/policy/receipts, Guardian profiles and runtime hashes
-are recorded before and after; root credentials and auth files are never read.
-The private hash manifest stays in the evidence directory. A successful summary
-must say `runtime_scope: global-existing` and `global_unchanged: true`. It proves
-controlled CLI global-role discovery and checks, not general professional
-qualification, Desktop/resume behavior, remote attestation or malicious-host
-resistance. Do not substitute this result into the release verifier's project
-runtime acceptance path, which deliberately requires project-installed files.
+Esse modo deixa sua instalação no lugar. Ele procura `CODEX_HOME` ou a pasta pessoal `.codex`, confere se os agentes estão habilitados e compara versão, recibos, 39 perfis e arquivos distribuídos do runtime.
 
-Without `--run`, planning consumes no quota and makes no global validation claim.
-With global mode, all 39 roles and packs are required; focused retries use the
-ordinary isolated project mode and cannot prove a complete global rollout.
+**Há dois perfis com o mesmo nome?** Examine os diretórios acima do projeto, o `config.toml` global e a pasta global `agents/`. Um perfil local, um mapeamento explícito ou outro arquivo que declare o mesmo nome torna a origem ambígua.
+
+O verificador para, preserva as personalizações e não segue destinos `config_file`. Perfis sem relação com o Guardian podem ficar onde estão. A leitura de cada TOML explícito tem limite de 2 MB.
+
+**A origem está clara?** O projeto de teste não traz perfis em `.codex` nem runtime em `.guardian`. O coordenador A00 usa o roteador global. Os agentes executam verificações reais sobre casos sintéticos com o modelo padrão e o sandbox `workspace-write` preservado.
+
+## O que guardar como evidência?
+
+Procure **os dois campos** no resumo, `runtime_scope: global-existing` e `global_unchanged: true`. O manifesto privado registra hashes de configuração explícita, política, recibos, perfis e runtime antes e depois. Mantenha-o na pasta de evidências. A coleta não lê arquivos de autenticação nem credenciais da raiz.
+
+Relate o cliente e a revisão usados. Uma repetição parcial em projeto isolado não cobre o conjunto global. O verificador de publicação exige a instalação de projeto, portanto mantenha os dois resultados separados.
+
+A descoberta controlada na CLI deixa em aberto o Desktop, a retomada de sessões, a qualificação profissional, a atestação remota e a resistência a um computador comprometido. Ao mudar a revisão, gere nova evidência.

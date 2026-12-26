@@ -1,168 +1,107 @@
-# Repeated role-specific transfer evaluation
+# Se os dados mudarem, o perfil ainda acerta?
 
 **Um acerto se repete quando os dados mudam?** Registre a semente, a versão e a tentativa. Compare o mesmo papel em casos equivalentes e preserve tentativas que falharam. Variações públicas continuam sendo evidência de desenvolvimento.
 
 [Guia por função](GUIA.md)
 
-`guardian_transfer_cases.py` builds a seeded **PUBLIC_TRANSFER_DEVELOPMENT**
-corpus for all 39 installed roles. Each role receives two to four explicitly
-specified, typed data-analysis tasks. These are additional development exercises;
-they do not replace the professional contracts or real-stack acceptance criteria.
+Imagine uma tela em que chega primeiro a resposta mais recente. Agora inverta a ordem. Qual resultado deve permanecer visível? É esse tipo de mudança que `guardian_transfer_cases.py` prepara em `PUBLIC_TRANSFER_DEVELOPMENT`, um conjunto público gerado a partir de uma semente para os 39 perfis instalados.
 
-The default two variants change supplied data and expected conclusions for every
-role, not merely case names. Examples include transitive revocation, unique-user
-denominators, unknown commit/idempotency, deployment requirements, stale UI
-responses, IME suppression, exact threshold boundaries, atomic money transfers,
-consumer wire types, duplicated events, ownership surfaces, tenant grants,
-mutation-test causes, serial capacity, recovery objectives, cache boundaries and
-PowerShell authorization. The host derives expectations before native execution.
-The expectation objects are excluded from the public prompt.
+Cada perfil recebe de duas a quatro tarefas de análise com tipos explícitos. As duas variantes padrão mudam dados e conclusões de cada perfil. Antes da execução nativa, o supervisor calcula a resposta de referência e a omite das instruções públicas.
 
-The generator and specifications are public. A new seed is **not** a private
-holdout, independent benchmark, SME qualification or external certification.
-Knowledge of the generator cannot be ruled out, and procedural no-tools checks
-are not OS-enforced oracle secrecy. Predetermined specifications also do not test
-all professional judgment required to discover missing real-world requirements.
+Escolha uma família para entender o que pode variar.
 
-## Bounded execution
+- **Interface e integração.** Respostas antigas, supressão durante composição pelo método de entrada (IME), tipos transmitidos ao consumidor e eventos duplicados.
+- **Dados e operação.** Usuários únicos no denominador, confirmação incerta de transação, idempotência, transferências atômicas, limites exatos, causa de testes de mutação, capacidade serial, metas de recuperação e fronteiras de cache.
+- **Governança.** Revogação em cadeia, requisitos de implantação, áreas de responsabilidade, permissões de locatários e autorização de PowerShell.
 
-Preview only, no model calls:
+O gerador e as regras são públicos. Uma nova semente não cria avaliação privada, comparação independente ou certificação. O participante pode conhecer o gerador. Conferir o uso de ferramentas não impõe sigilo pelo sistema. Requisitos já definidos também não medem toda a habilidade de descobrir lacunas reais. Preserve os contratos e o aceite com tecnologias reais.
+
+<a id="bounded-execution"></a>
+## Quanto trabalho você vai iniciar?
+
+Consulte primeiro a prévia sem chamadas ao modelo.
 
 ```powershell
 python -B tools/guardian_transfer_cases.py --seed 20261102 --variants 2
 python -B tools/test_native_transfer.py --seed 20261102 --variants 2 --repetitions 2
 ```
 
-After checking the preview, source revision and native tools, an authorized run:
+Após conferir a prévia, revisão do código, ferramentas nativas e autorização, você pode executar o ensaio.
 
 ```powershell
 python -B tools/test_native_transfer.py --run --seed 20261102 --variants 2 --repetitions 2 --out C:/authorized-workspace/new-transfer-run
 ```
 
-The output must be new and outside the source checkout. This command uses normal
-Codex authentication in place; it neither copies credentials nor installs global
-hooks or a global trust entry. The existing native helper supplies a transient
-per-process trust setting only for the disposable test project. The effective
-sandbox and ordinary permission review still apply. Inherited model and effort
-are preserved; model/effort overrides in actual paired spawn calls are rejected
-by the shared native corroborator.
+Escolha uma saída **nova e fora do repositório**. A CLI usa a autenticação normal do Codex, sem copiar credenciais ou instalar ganchos e confiança globais. A confiança temporária vale apenas no processo do projeto descartável. O isolamento e a revisão de permissões continuam em vigor. As chamadas de criação não podem substituir modelo e esforço herdados.
 
-Default budget: **78 fresh native children**, at most three concurrently, two
-cases per child, **156 judgments**, timeout at most 7200 seconds, zero automatic
-retries. Parameters permit 2–5 independent repetitions and 2–4 variants; maximum
-195 children and 780 judgments. No timeout/quota recovery silently reruns failed
-trials. New campaigns must preserve previous results rather than selecting the
-best outcome. The parent must not read oracle/source files or use non-collaboration
-tools; each child has no tools, extra delegation or access to previous answers.
-Actual sessions are checked for those restrictions after the run. Where parent
-model/effort turn-context metadata exists, children must match it; parent drift or
-an observed child mismatch is rejected. Missing metadata remains explicitly unknown.
-This validation
-is local observational corroboration, not sandbox containment or remote attestation.
+### Confira a conta antes de consumir cota
 
-The disposable project installs core and all ten optional packs, and profile
-bytes are checked. Session role, parent, unique task, paired spawn, completion,
-actual model, pure JSON and absence of child tools are independently read by the
-host collector. An effort change within a child or between observed trials is
-rejected. Missing effort metadata remains unknown; an instruction to inherit is
-not promoted to observed evidence. No generated candidate code is executed.
+| Parâmetro | Padrão | Limite |
+|---|---|---|
+| Repetições por perfil | 2 | 2 a 5 |
+| Variantes por sessão filha | 2 | 2 a 4 |
+| Sessões filhas novas | 39 × 2 = 78 | 195 |
+| Julgamentos | 78 × 2 = 156 | 780 |
 
-## Result interpretation
+No máximo três sessões filhas trabalham ao mesmo tempo. O prazo máximo é 7.200 segundos. Não há repetição automática após falha, prazo ou cota. Guarde os resultados das campanhas anteriores sem escolher apenas os melhores.
 
-Every planned judgment stays in the denominator. Missing/invalid children,
-unexpected children, duplicate tasks, malformed responses, unknown/duplicate case
-IDs, wrong typed values, source/profile fixture drift and actual model/effort
-drift cannot yield complete success. Each role has planned, observed, passed,
-failed and missing counts. A wrong assertion and unavailable evidence remain
-different states. Cost remains unknown unless independently measured; batch
-elapsed time is recorded, not mislabeled per-child latency.
+### Como conferir a execução?
 
-Descriptive Wilson 95% intervals are computed over observed judgment errors.
-Missing judgments are separately counted and prevent complete success, rather
-than being declared observed errors or silently removed. With four correct
-judgments and no errors the upper bound remains approximately 49%; samples are
-small. Judgments inside one child and repetitions of public inputs are correlated,
-so the interval is **not a calibrated independent-trial reliability guarantee**.
-False-positive/negative rates are not manufactured for mixed structured tasks
-that lack a predefined binary class definition.
+Instale o núcleo e os dez pacotes no projeto descartável pelo executor. Ele confere os bytes dos perfis. A sessão de origem só pode usar ferramentas de colaboração. Não pode ler arquivos de referência nem a fonte. Cada filha trabalha sem ferramentas, sem delegar e sem receber respostas anteriores. Código gerado pelo candidato nunca é executado.
 
-Private raw event logs and child artifacts are retained locally; the public
-summary exposes session hashes, never raw session IDs or credentials. Bindings
-include source revision, actual profile hashes, generator/harness hashes, corpus
-and public inventory digests, seed, repetitions, observed model and platform.
-Windows inherited private-log DACL and timeout descendant cleanup are not certified.
+O coletor confere os registros após a execução. Compara perfil, origem, tarefa única, chamada e resposta de criação, conclusão, modelo real, JSON puro e ausência de ferramentas nas filhas. Havendo metadados de contexto na sessão principal, modelo e esforço precisam coincidir.
 
-Passing means only **OBSERVED_TRANSFER_NOT_CERTIFIED**. It does not establish
-browser/AT/provider/DB execution, professional certification, production readiness,
-world-tier superiority, general safety, private-holdout validity, or acceptance of
-the 63 remaining full professional criteria. Distinct independent review and the
-principal's scope-specific acceptance remain necessary.
+Divergência na origem, entre tentativas ou dentro de uma sessão impede o aceite. Dado ausente permanece desconhecido. A observação é local, sem atestação remota ou garantia de contenção.
 
-Directed checks:
+<a id="result-interpretation"></a>
+## Como ler o resultado?
+
+Conte por perfil quantos julgamentos foram planejados, observados, aprovados, reprovados e ausentes. Mantenha todos os planejados no denominador. Uma sessão ausente, inválida ou inesperada, tarefa repetida, formato incorreto, ID desconhecido ou repetido, tipo ou valor errado e mudanças na fonte, perfil, caso, modelo ou esforço impedem êxito completo. Diferencie ausência de prova e erro observado.
+
+**Quatro acertos em quatro significam risco zero?** O intervalo descritivo de Wilson de 95% para erros observados ainda tem limite superior de cerca de 49%. Relate ausências separadamente. Julgamentos da mesma sessão e repetições públicas se correlacionam. Não interprete esse intervalo como garantia de tentativas independentes. Sem classes binárias predefinidas, evite inventar taxas de falsos positivos e negativos.
+
+Informe duração do lote separada da latência individual. Custo fica desconhecido sem medição independente. Preserve localmente eventos brutos e arquivos das filhas. Publique hashes de sessões, sem IDs brutos ou credenciais.
+
+Vincule revisão, hashes reais de perfis, gerador, executor, conjunto e inventário público, semente, repetições, modelo observado e plataforma. A privacidade das permissões herdadas no Windows e a limpeza dos processos descendentes após expiração não são certificadas.
+
+O resultado positivo é `OBSERVED_TRANSFER_NOT_CERTIFIED`. Ainda faltam revisão independente distinta e aceite do responsável no escopo. Sem provas adicionais, não conclua execução de navegador, tecnologia assistiva, provedor ou banco real, qualificação profissional, prontidão para produção, superioridade mundial, segurança geral, validade privada ou cumprimento dos 63 critérios profissionais restantes.
+
+Para testar os controles, execute o comando a seguir.
 
 ```powershell
 python -B -m unittest tests.test_transfer_cases -v
 ```
 
-They exercise all 39 positive and changed-output controls, cross-variant answer
-rejection, no-oracle delivery, seed/budget bounds, closed schemas, missing/duplicate
-observations, model/effort drift, and native role/parent/completion/tool restrictions.
+Confira os controles positivos e alterados dos 39 perfis, recusa de respostas de outras variantes, omissão da referência, limites de semente e orçamento, formatos fechados, observações ausentes e repetidas, divergência de modelo e esforço e restrições nativas de origem, perfil, conclusão e ferramentas.
 
-## Batched 103-case professional projection campaign
+<a id="batched-103-case-professional-projection-campaign"></a>
+## E se você quiser os 103 casos profissionais?
 
-`test_native_professional.py` is a different evaluation from the seeded transfer
-campaign above. It keeps the existing **103 public objective projections** for
-**39 unique roles**, with unchanged case IDs, oracles and protocol3. It now executes
-one campaign as small sequential CLI-parent batches, default three roles per batch:
+Use `test_native_professional.py`. Essa campanha separada preserva os 103 recortes objetivos públicos, 39 perfis únicos, IDs, respostas esperadas e protocolo 3. A CLI usa lotes sequenciais de três perfis por padrão.
 
 ```powershell
 python -B tools/test_native_professional.py --batch-size 3
 python -B tools/test_native_professional.py --run --batch-size 3 --timeout 7200 --out C:/authorized-workspace/new-professional-run
 ```
 
-Preview makes no model calls and reports the exact groups, case counts and prompt
-UTF8 sizes. Structural budget is **39 children plus13 sequential CLI parents**,
-with at most three children active per parent. These are session/task counts,
-not a promise of 39 API calls or zero cost. Batch size is bounded to1–5; the shared
-timeout applies to the whole campaign rather than being multiplied by13. No
-parent starts after an observed quota/rate-limit error, exhausted deadline, or
-unverified source/installed fixtures. The deadline is checked after the guard,
-so verification time cannot silently extend the launch budget.
+Na prévia sem modelo, confira grupos, contagem de casos e tamanho das instruções em UTF-8. O padrão gera 39 sessões filhas e 13 sessões principais sequenciais, cada uma com até três filhas ativas. Contar sessões não informa quantidade de chamadas de API ou custo.
 
-This addresses an observed incomplete earlier campaign: its one large parent
-exited0 after only two children/four case results and reported forwarding-budget
-and artifact-writing confusion. That incomplete run remains failed evidence;
-its successful subset is not pooled with the new campaign. Each new parent now
-receives only its small assigned inventory and must not write files. An external
-trusted Python host reads actual sessions and persists exact child outputs.
-A00 starts first only in the group that contains A00; no extra orchestrator is
-created in other groups. Global task names remain unique across all groups.
+**Por que separar?** Uma execução anterior com uma única sessão principal retornou zero após só duas filhas e quatro resultados. Relatou confusão com o limite de encaminhamento e a gravação dos artefatos. A execução continua incompleta. Não incorpore o subconjunto bem-sucedido à nova campanha.
 
-Private directories `private/batch_XX/` retain each group's prompt, stdout/stderr,
-parent metadata, exact observed artifacts, validation diagnostics and immutable
-`result.json` before the next parent starts. Raw exceptions/host paths stay private;
-public results use closed reason codes. `parent_session_id_sha256` fingerprints
-the parent identifier only; `parent_record_sha256` separately hashes the actual
-native parent-session bytes. Neither constitutes remote attestation.
+- Cada sessão principal recebe só o inventário do grupo e não grava arquivos. Um processo Python externo confiável lê as sessões e salva as respostas exatas. A00 inicia primeiro apenas em seu grupo. Nenhum outro grupo cria orquestrador adicional. Os nomes das tarefas são únicos em toda a campanha.
+- Cada lote admite de um a cinco perfis. O prazo vale para toda a campanha, sem multiplicação por 13. Confira-o após a validação. Limite de cota ou taxa, prazo esgotado ou falta de confirmação das fontes e casos instalados impedem novos inícios.
+- Antes do grupo seguinte, `private/batch_XX/` guarda instruções, saídas, erros, metadados da sessão principal, artefatos observados, diagnósticos e `result.json` imutável. Exceções brutas e caminhos ficam privados. O relatório público usa códigos fechados.
+- `parent_session_id_sha256` identifica o ID por hash. `parent_record_sha256` resume os bytes reais do registro. Nenhum atesta remotamente a execução.
 
-The aggregate requires every planned group exactly once, distinct observed native
-parents, successful process exits, source/fixture checks, all 39 assigned roles and
-all 103 exact case IDs/results. Parent exit0 with a partial subset never passes.
-Observed parent/child model or effort differences across the entire campaign
-block completion; absent effort metadata remains unknown. Native paired-spawn,
-role, parent, completion and no-tools restrictions still apply. A failing case is
-retained and never selectively retried. Other independent groups may continue
-after an incomplete non-quota group, but the campaign stays incomplete. Quota or
-timeout stops further launches while recording every remaining group as NOT_RUN.
+### Quando o lote inteiro passou?
 
-The full-inventory `prompt(plan())` API remains available for existing callers;
-actual CLI execution uses only bounded batch prompts. A fresh campaign requires a
-new output directory and does not resume or cherry-pick old successes. Public
-data-only projection success still does not qualify the qualitative SME rubrics,
-prove real framework/provider execution, certify professional expertise, or grant
-release/production authorization.
+Exija cada grupo uma única vez, sessões principais distintas, saídas bem-sucedidas, fontes e casos verificados, os 39 perfis atribuídos e todos os 103 IDs e resultados exatos. Uma saída zero parcial falha. Confira criação pareada, perfil, origem, conclusão e restrições de ferramentas. Divergência observada de modelo ou esforço em qualquer sessão bloqueia a conclusão. Esforço sem metadados fica desconhecido.
 
-Directed regression checks, without native model calls:
+Preserve falhas sem repetição seletiva. Se um grupo ficar incompleto por razão diferente de cota ou prazo, os independentes podem continuar. A campanha permanece incompleta. Cota ou prazo interrompem os próximos grupos e registram `NOT_RUN` para todos os restantes.
+
+A API `prompt(plan())` continua disponível para inventário integral. A CLI usa instruções limitadas ao lote. Nova campanha exige nova pasta, sem retomar acertos antigos. Mesmo o sucesso completo mede recortes públicos sobre dados. Ainda faltam julgamento qualitativo de especialista, testes de tecnologias e provedores reais, certificação de competência e autorização de publicação ou produção.
+
+Para conferir regressões sem chamadas a modelos, execute o comando abaixo.
 
 ```powershell
 python -B -m unittest tests.test_native_professional_batches tests.test_professional_cases -v

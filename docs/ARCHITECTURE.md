@@ -1,8 +1,14 @@
 # Arquitetura do Guardian
 
-O Guardian organiza decisões na conversa do Codex e fornece programas locais para repetir verificações. Imagine uma equipe que precisa trocar o formato de uma resposta HTTP. A primeira pergunta é quem depende do campo. A segunda é como detectar uma quebra antes da entrega. Uma rota sugere os especialistas, mas é a evidência de compatibilidade que permite tomar a decisão.
+**E se a API deixar de devolver o campo `preco`?** Você pode testar o servidor e receber uma resposta válida. Ainda assim, a tela de compra pode parar de exibir o valor. Quem consome o campo? Qual teste mostraria a quebra antes da entrega?
+
+O Guardian ajuda a organizar essas perguntas na conversa do Codex e oferece programas locais para repetir verificações. A rota sugere especialistas. Para decidir sobre a mudança, você ainda precisa observar a compatibilidade entre a API e a tela.
+
+[Guia por função](GUIA.md) · [Mapa do roteador](atlas/roteamento.html) · [Testes](TESTING.md)
 
 ## Do pedido à decisão
+
+Na conversa principal, o coordenador A00 interpreta o objetivo e os riscos. Acompanhe os caminhos possíveis no desenho ou no resumo logo abaixo.
 
 ```mermaid
 flowchart TD
@@ -25,9 +31,17 @@ flowchart TD
   G --> M
 ```
 
-**Leitura em texto.** A conversa principal decide se resolve diretamente ou consulta a rota. Se faltar acesso, relata o bloqueio. Com recursos suficientes, confere a entrega e envolve as revisões aplicáveis. Para uma liberação de alto risco, ambas as revisões importam. O diagrama resume decisões do coordenador, sem prometer que um script executa cada etapa.
+1. **A tarefa é simples?** Resolva diretamente e teste o resultado.
+
+2. **Precisa de outras especialidades?** Examine o projeto e a rota. Se faltar acesso, identifique a tarefa bloqueada e a evidência ausente.
+
+3. **Há recursos suficientes?** Confira as entregas, execute testes e envolva as revisões pertinentes. Uma liberação de alto risco precisa de revisão independente (G01) e avaliação de prontidão (G02).
+
+4. **O que sabemos ao final?** Relate o resultado e seus limites. O diagrama resume decisões do coordenador. Cada etapa precisa de evidência própria.
 
 ## O que atravessa cada fronteira
+
+Ao investigar um resultado inesperado, procure a última saída que você conseguiu confirmar. A tabela mostra a entrada do próximo componente.
 
 | Entrada | Componente | Saída que pode ser conferida |
 |---|---|---|
@@ -37,66 +51,97 @@ flowchart TD
 | Artefato e verificações exigidas | `tools/guardian_handoff.py` e consumidor independente | Aceitação ou rejeição vinculada ao conteúdo |
 | Alteração revisada de CLI | `tools/guardian_integrate.py` | Prévia e identificação do patch antes da aplicação autorizada |
 
-A base tem 29 perfis (A00, 26 especialistas, G01 e G02). Os dez pacotes opcionais ampliam o catálogo para 39. As 21 skills orientam o trabalho. A taxonomia descreve 132 capacidades em 12 macrodomínios. São dimensões diferentes, e o número de perfis não indica paralelismo nem competência comprovada.
+### Como interpretar os números do catálogo?
 
-A complexidade está na coordenação e na validade das evidências. Implantar serviços separados acrescentaria operação sem resolver a indisponibilidade de uma ferramenta local. A criticidade varia por tarefa. Use o [mapa técnico](ARCHITECTURE_EVOLUTION.md) para entender identidade, observação e permissões e os [contratos de entrega](COORDINATION_RUNTIME.md) para revisar uma transferência.
+- **29 perfis centrais.** A00 coordena, 26 especialistas trabalham em seus campos e G01 e G02 fazem revisões.
+
+- **Dez pacotes opcionais.** Juntos, ampliam a seleção para 39 perfis.
+
+- **21 skills.** São guias de trabalho que orientam tarefas específicas.
+
+- **132 capacidades em 12 macrodomínios.** São áreas de responsabilidade. Uma pessoa pode precisar de várias capacidades para resolver uma única tarefa.
+
+Essas contagens não medem simultaneidade nem competência demonstrada. A dificuldade está em coordenar o trabalho e saber quando uma evidência ainda vale. Separar o sistema em serviços, por exemplo, não tornaria disponível uma ferramenta local ausente.
+
+Consulte o [mapa técnico](ARCHITECTURE_EVOLUTION.md) para entender identidade e permissões ou os [contratos de entrega](COORDINATION_RUNTIME.md) para receber trabalho de outro agente.
 
 <a id="roteamento"></a>
 
 ## Como uma sugestão de equipe é formada
 
-O [mapa do roteador](atlas/roteamento.html) acompanha a execução de `tools/guardian.py route`. Você pode conferir o mesmo caminho com um exemplo sem gravação.
+Abra o [mapa do roteador](atlas/roteamento.html) localmente ou acompanhe esta consulta sem gravação. Antes de executar, faça uma previsão. Pedir para verificar a entrega em produção autoriza a entrega?
 
 ```sh
 python tools/guardian.py route --project . --mode audit --prompt "Verificar no deploy em produção se há plano de retorno"
 ```
 
-- **Entrada.** A CLI lê um pedido e, quando recebe `--project`, inclui o inventário do projeto. O inventário observa nomes de arquivos. Ele não testa a aplicação.
-- **Interpretação.** O roteador calcula o modo e o risco. Quando `abstention_required` for verdadeiro, reavalie o escopo antes de agir.
-- **Revisão.** A política verifica G01 para risco alto ou crítico e G02 para entrega. Uma matriz obrigatória inválida bloqueia a rota. As fases de revisão ficam separadas dos grupos de trabalho.
-- **Saída.** Leia `agents` e suas razões, `phases`, `excluded_profiles` e `approval_boundaries`. A referência ao deploy pede avaliação de prontidão. O campo `deployment_authorized` permanece falso.
+Procure estes campos na resposta de `tools/guardian.py route`.
+
+| Campo ou etapa | Pergunta para orientar a leitura |
+| --- | --- |
+| Entrada com `--project` | Quais sinais vieram dos nomes dos arquivos? O inventário não testa a aplicação. |
+| Modo, risco e `abstention_required` | A interpretação corresponde ao pedido? Se o último campo for verdadeiro, reveja o escopo antes de agir. |
+| `agents` e `excluded_profiles` | Quais perfis entraram e por quê? Alguma responsabilidade ficou descoberta? |
+| `phases` | A revisão ficou separada do trabalho? Confira G01 para risco alto ou crítico e G02 para entrega. Uma matriz obrigatória inválida bloqueia a rota. |
+| `approval_boundaries` e `deployment_authorized` | O que precisa de autorização? Neste exemplo, espera-se `false` para a autorização de implantação. |
 
 ## Pipeline de decisão
 
-1. Entender objetivo, critérios de aceitação, contexto, dependências e proibições.
-2. Distinguir exploração (`EXPLORE`), implementação (`BUILD`), auditoria (`AUDIT`) e correção (`REMEDIATE`). Identificar criticidade e possíveis ações destrutivas.
-3. Para pedidos não triviais, chamar `guardian-routing` e realizar inventário estático. Tratar resposta como candidato, não como decisão definitiva.
-4. Quando arquitetura for relevante, avaliar As-Is, To-Be, criticidade e lacunas. Sem evidência suficiente, manter resultado `undetermined`.
-5. Selecionar agentes de acordo com fluxo/capacidades, minimizar delegações e confirmar permissões e tools.
-6. Dividir atividades independentes; tarefas de escrita compartilhada devem ser sequenciadas ou isoladas em worktrees.
-7. Verificar implementação com testes reais da stack. Escalonar G01 para alto risco e auditorias. Convocar G02 para releases.
-8. Consolidar relatório: evidências, testes executados, alterações, risco residual, limitações, aprovação externa requerida.
+Vamos voltar ao campo `preco`. Como transformar o pedido em uma tarefa que alguém possa verificar?
+
+1. **Defina o resultado.** Pergunte se a tela antiga deve continuar exibindo o preço. Registre critérios de aceitação, dependências e ações proibidas.
+
+2. **Escolha a intenção.** Descobrir consumidores é exploração (`EXPLORE`). Adicionar um campo é implementação (`BUILD`). Examinar a mudança é auditoria (`AUDIT`). Corrigir uma quebra é remediação (`REMEDIATE`).
+
+3. **Compare hipóteses com fatos.** Em tarefas não triviais, use `guardian-routing` e o inventário estático. Leia os consumidores reais da API e confira criticidade e possíveis efeitos destrutivos.
+
+4. **Avalie a arquitetura quando relevante.** Se faltar evidência, mantenha `undetermined` e identifique a lacuna.
+
+5. **Selecione a equipe necessária.** Confira capacidades, ferramentas e permissões efetivas. Separe atividades independentes. Se duas pessoas precisam alterar o mesmo arquivo, ordene as mudanças ou use árvores de trabalho isoladas com integração planejada.
+
+6. **Teste com a tecnologia real.** Exercite a tela antiga contra a resposta nova. Acione G01 para alto risco e auditorias e G02 para liberações.
+
+7. **Conclua com fatos.** Registre alterações, testes, resultados, limitações, riscos restantes e aprovações externas necessárias.
 
 ## Política de risco
 
-- `low`: escopo reduzido, mudanças reversíveis e nenhum risco especial conhecido.
-- `medium`: requisitos arquiteturais, dados ou preparação de release sem indícios de efeito destrutivo.
-- `high`: dados financeiros, autorização, segurança, transações concorrentes ou ação destrutiva potencial.
-- `critical`: ação destrutiva associada a produção ou transação financeira; reavaliar por contexto.
+A mesma alteração pode afetar uma tela de demonstração ou uma cobrança real. Use a classificação como ponto de partida.
 
-**Atenção:** esse classificador textual é conservador, superficial e sujeito a falsos negativos e falsos positivos. A classificação real pode ser elevada por fatos encontrados no repositório, riscos operacionais e políticas da organização. O roteador não faz *enforcement* de deploy nem concede permissões.
+| Sinal | O que investigar |
+| --- | --- |
+| `low` | Mudança pequena, reversível e sem risco especial conhecido. |
+| `medium` | Requisitos de arquitetura, dados ou preparação de versão sem sinal de efeito destrutivo. |
+| `high` | Dinheiro, autorização, segurança, transações concorrentes ou destruição potencial. |
+| `critical` | Ação destrutiva associada à produção ou a uma transação financeira. Reveja o contexto. |
+
+O classificador textual pode exagerar ou deixar passar riscos. Confronte a sugestão com o código, a operação e as políticas da organização. O roteador não bloqueia implantações por conta própria nem concede permissões.
 
 ## Orquestração por ondas
 
-O roteador sugere grupos de até quatro agentes em baixo risco, seis em risco alto ou crítico e oito em auditorias. Esses números **não são limites reais de execução paralela**; a configuração do Codex é quem limita subagentes simultâneos (`max_concurrent_threads_per_session=4` na configuração de exemplo). O A00 deve delegar tarefas independentes; etapas de revisão ocorrem **depois** da implementação. O roteador pode incluir G01/G02 na lista inicial, mas **não** significa executá-los ao mesmo tempo que o implementador.
+Uma onda reúne tarefas que podem avançar juntas. No exemplo, alguém pode examinar a API enquanto outra pessoa lê a tela. Quem revisa a correção precisa esperar que ela exista.
+
+O roteador sugere grupos de até quatro agentes em risco baixo, seis em risco alto ou crítico e oito em auditorias. O cliente controla o paralelismo efetivo. Com `max_concurrent_threads_per_session=4`, uma proposta com oito agentes não abre oito execuções simultâneas. A presença de G01 ou G02 na lista inicial também não antecipa a revisão.
 
 ## Fluxos de arquitetura
 
-As-Is: sinais estáticos e evidências de código/infra, nunca tratados como demonstração da arquitetura implantada.
+| Pergunta | Como responder |
+| --- | --- |
+| O que existe hoje (*As-Is*)? | Compare sinais estáticos, código e infraestrutura. Confirme a implantação separadamente. |
+| Do que precisamos (*To-Be*)? | Avalie as oito dimensões de `architecture-dimensions.json`, com pesos e escala de 0 a 3, só quando todas tiverem evidência. Confirme a proposta em um registro de decisão (ADR) com critérios concretos. |
+| O que falta (*gap*)? | O especialista S03 analisa dependências, alternativas, riscos, custos e migração com documentação e testes do projeto. |
 
-To-Be: oito dimensões com escala 0-3 e pesos definidos em `architecture-dimensions.json`; avaliação somente quando todas possuem evidência declarada. To-Be preliminar deve ser confirmado via ADR e critérios concretos. O agregado não pode eliminar controles compulsórios nem forçar microsserviços por uma pontuação alta.
-
-Gap: análise qualitativa feita pelo S03 com dependências, trade-offs, riscos, custos e plano de migração. O script não finge gerar GAP completo autonomamente sem documentação e teste do projeto.
+Uma pontuação alta não obriga a adotar microsserviços nem elimina controles obrigatórios. A análise das lacunas exige julgamento além do cálculo.
 
 ## Governança
 
-- Todo tópico tem responsável principal e revisor no catálogo; revisores podem variar com domínio.
-- `AUDIT` é funcionalmente independente e não altera código. Autonomia de modelos não implica sandbox somente leitura; a execução deve realmente estar configurada para esse acesso.
-- Evidências de testes não executados são marcadas como `não verificado`, jamais inferidas.
-- G01 e G02 são recomendações técnicas, não substituem aprovação do proprietário do produto, do responsável por produção ou do compliance.
-- Descrições de agentes e skills são sucintas para reduzir instruções concorrentes e uso de contexto.
-- Avaliações e padrões de arquitetura devem ser incrementais e versionados, não reescritas indiscriminadas.
+Cada tópico tem responsável e revisor no catálogo. O revisor pode variar por domínio. As descrições curtas de agentes e skills reduzem instruções concorrentes e uso de contexto. Registre a evolução das decisões em mudanças pequenas e versionadas.
+
+Em `AUDIT`, mantenha independência e preserve o código. Confira se o ambiente realmente restringe a escrita. A instrução de leitura sozinha não cria essa restrição. Marque testes não executados como `não verificado`.
+
+G01 e G02 emitem pareceres técnicos. Confirme à parte as aprovações exigidas por produto, operação e conformidade.
 
 ## Limitações da tecnologia
 
-O utilitário Python realiza **roteamento simbólico**. A delegação efetiva depende do agente principal do Codex, das ferramentas de multiagentes, do modelo, da versão do cliente e das permissões. Nenhum módulo cria sessões do Codex por API nem pressupõe acesso a ferramentas MCP que não estejam conectadas. Sem integração com o Codex real, não é possível demonstrar taxas de sucesso operacional.
+O utilitário Python usa regras para sugerir rotas. A delegação depende do coordenador, das ferramentas multiagente, do modelo, do cliente e das permissões. Os módulos não criam sessões do Codex por API nem disponibilizam ferramentas MCP desconectadas.
+
+Para estimar o sucesso operacional, acompanhe execuções reais no Codex. No caso da tela de compra, volte à pergunta inicial. Depois da mudança, o usuário ainda consegue ver o preço correto?

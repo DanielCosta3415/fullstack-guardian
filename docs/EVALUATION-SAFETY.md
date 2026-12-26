@@ -1,120 +1,69 @@
-# Independent grading and paired experiments
+# Como comparar duas soluções sem executar código na sua máquina?
 
 **Onde avaliar uma solução produzida pelo modelo?** Trate a solução como entrada não confiável. A validação de formato pode ocorrer como leitura de dados. A execução requer o ambiente isolado descrito abaixo. Não execute o candidato na máquina local para contornar um bloqueio.
 
 [Guia por função](GUIA.md)
 
-The evaluator never runs an executable checker or imports generated target code
-on the host. Python `-I` is not an OS sandbox. Old executable checker files are
-incompatible and rejected; regenerate fixtures using
-`python tools/guardian_benchmark_fixture.py --out <new-directory>`.
+O avaliador nunca executa um verificador externo nem importa o código gerado no computador local. `python -I` sozinho não isola o sistema. Se encontrar verificadores executáveis antigos, regenere os casos com `python tools/guardian_benchmark_fixture.py --out <new-directory>`.
 
-## Preconditions for real grading
+<a id="preconditions-for-real-grading"></a>
+## O ambiente está pronto?
 
-An administrator must separately provision a **rootless Docker daemon**, cgroup
-v2 with enforced limits, and a reviewed local Python image pinned by digest.
-The evaluator does not install Docker, start services, download images, change
-permissions or escalate itself. Set `GUARDIAN_GRADER_IMAGE` to the reviewed image
-reference (`repository@sha256:<64 hex characters>`). Mutable tags are rejected.
+Peça ao administrador que prepare Docker em modo **rootless** (sem administrador), cgroup v2 com limites efetivos e imagem Python local revisada. Defina `GUARDIAN_GRADER_IMAGE` com `repository@sha256:<64 hex characters>`. Tags mutáveis são recusadas. O avaliador não instala Docker, inicia serviços, baixa imagens, muda permissões ou eleva privilégios.
 
-Run `python -c "from tools.guardian_grader_sandbox import probe; print(probe())"`.
-An `available: false` response means **NOT VERIFIED**, not an acceptable fallback.
-The probe requires the daemon's rootless and built-in seccomp security options,
-the local image digest, and runs a restricted preflight container to verify uid 65534,
-PID 1 in its private PID namespace, active seccomp filtering, no-new-privileges,
-zero effective capabilities,
-read-only root filesystem, loopback-only network, memory <=128 MiB, process
-limit <=32 and CPU quota <=0.5 CPU. Cgroup delegation that does not enforce these
-limits blocks evaluation. A machine without this backend reports native
-isolation and grading tests as skipped; the required hosted acceptance gate
-rejects any skip. Actual revision-specific outcomes belong in the test report. AST rejection and
-container isolation have separate tests: the private native readonly-write probe
-bypasses the public fixture language intentionally to exercise the OS boundary;
-the timeout fixture defines an accepted pure function containing an infinite
-loop, so it reaches container execution instead of stopping at AST rejection.
+Execute `python -c "from tools.guardian_grader_sandbox import probe; print(probe())"`. Recebeu `available: false`? Registre **NOT VERIFIED** e pare.
 
-Each vector starts a fresh container. Only a bounded, validated target-file snapshot
-is mounted: a private host wrapper contains an owned 0555 input directory and one
-0444 target.py, readable by the container's uid without changing source permissions.
-Original sibling files and oracle answers are never mounted. If container cleanup
-is uncertain, evaluation stops and retains that private snapshot for operator recovery.
-No host home, credentials, Docker socket
-or network is mounted. Snapshot input is read-only, links are rejected, all
-capabilities are dropped and `no-new-privileges` applies. Writable storage is an
-8 MiB noexec tmpfs; captured output is capped at 64 KiB and elapsed time is
-bounded. Timeout/cancellation forcibly removes the named server-side container;
-failure to confirm removal stops grading. The trusted image and rootless Docker
-implementation remain part of the trust boundary; digest pinning is provenance,
-not proof that an image is safe.
+### O que o diagnóstico confere?
 
-Docker documents AppArmor as unsupported in rootless mode. This backend explicitly
-uses `apparmor=unconfined`; it does not claim an AppArmor security boundary.
-Built-in seccomp is mandatory and is never disabled. The disposable hosted daemon
-does not create a bridge or NAT rules, and every grader still uses `--network=none`.
-If organizational policy requires a confined AppArmor/MAC boundary, this backend
-is unsuitable and evaluation must remain blocked; no host-wide AppArmor setting
-or system profile is changed by the evaluator.
-See the [Docker rootless limitations](https://docs.docker.com/engine/security/rootless/troubleshoot/#known-limitations).
+- Serviço sem privilégios, filtro seccomp integrado e hash da imagem local.
+- Contêiner de prova com usuário 65534, processo 1 em espaço de processos privativo, seccomp ativo, proibição de novos privilégios e nenhuma capacidade efetiva.
+- Raiz somente leitura e rede limitada ao próprio ambiente. Máximos de 128 MiB de memória, 32 processos e 0,5 CPU. Se o cgroup não aplicar os limites, a avaliação fica bloqueada.
 
-## Oracle contract and intentionally limited target language
+Sem esse mecanismo, os testes locais de isolamento e correção podem ser pulados. O aceite hospedado obrigatório rejeita qualquer salto. Confira o relatório da revisão.
 
-`schema_version: 2` JSON oracles contain cases, named checks and bounded call
-vectors. A vector specifies top-level Python file, function, JSON arguments and
-expected value or exception. Expected answers stay with the host supervisor.
-It requires the exact complete set of checks, checks every vector, uses strict
-JSON with duplicate/nonfinite/multiple-document rejection, distinguishes bool
-from int and rejects abnormal/timeout process termination. `turn.completed`,
-`exit 0`, a model's claim or an arbitrary JSON `passed` field cannot award a
-score.
+Os testes separam rejeição pela árvore sintática (AST) e isolamento real. Uma prova privada de escrita em área somente leitura testa diretamente o sistema. Outra usa uma função pura aceita com ciclo infinito para verificar o limite de tempo dentro do contêiner.
 
-Arbitrary Python can monkeypatch an in-process grader or forge its own result.
-Consequently this backend supports **only structurally reviewed pure fixture
-functions**, validated before container execution: no imports, runtime/private
-attributes, arbitrary function calls, module side effects or builtin shadowing.
-SystemExit, os._exit, print-based forged completion and runtime introspection are
-rejected. Source is capped at 16 KiB before reading and AST parsing runs in a
-killable helper with a three-second parent timeout, at most 4096 nodes and
-depth 64. POSIX additionally limits helper CPU to two seconds; Linux additionally
-limits address space to 256 MiB. Windows/macOS helper memory is bounded structurally by input budgets,
-not by an attested Job Object limit. The helper never executes target code.
-A small allowlist permits builtin type/collection operations and
-ordinary string/list/set methods. Unsupported application code is NOT VERIFIED;
-there is no general Python sandbox claim or unsafe compatibility fallback.
-Behavioral correctness outside the finite oracle, mutation invariants not
-expressed in its vectors and unseen adversarial cases remain unproven.
+### O que entra no contêiner?
 
-## Paired experiment controls
+Cada vetor recebe um contêiner novo. Só entra uma cópia limitada e validada do alvo. Um invólucro privado mantém o diretório de entrada 0555 e um `target.py` 0444 legível pelo usuário do contêiner sem mudar permissões da fonte. Originais vizinhos, respostas esperadas, pasta pessoal, credenciais, socket do Docker e rede ficam de fora.
 
-Live runs require `--run`, an explicit model/effort, reviewed candidate guidance,
-versioned dataset marked `split: holdout`, and `--isolated-config` pointing to
-a directory containing `config.toml`. Do not copy auth.json. An explicitly
-configured environment API key may authenticate the CLI. Global agent/skill and
-project policy directories are excluded; each sample gets fresh HOME,
-USERPROFILE and CODEX_HOME plus a reviewed config copy. Target projects must be
-clean controlled Git roots without AGENTS.md, .agents or .codex policies.
+A entrada é somente leitura e links são recusados. Todas as capacidades são removidas, com `no-new-privileges`. A gravação usa `tmpfs` de 8 MiB sem execução. A saída capturada tem limite de 64 KiB. Cancelamento ou prazo excedido força a remoção do contêiner nomeado no servidor. Se não houver confirmação, pare e mantenha a cópia privada para recuperação pelo operador.
 
-Case order is shuffled with `--seed`; paired order alternates AB/BA. Both arms
-use identical model, effort, config and dataset hashes. Guidance hash, checker
-hash, requested model, event hashes, repeats, actual available token counts and
-elapsed time are recorded. The requested model identifier is not an attestation
-of the provider's resolved model revision. Monetary cost is not fabricated.
-CLI process trees are terminated on cancellation, timeout or output overflow;
-worktrees are removed in finally blocks, never merged into the fixture source.
+A implementação do Docker e a imagem revisada continuam na base de confiança. Fixar o hash identifica a imagem sem garantir segurança. O serviço hospedado descartável não cria ponte ou regras NAT. Cada avaliação usa `--network=none`.
 
-The analyzer reports a case-cluster bootstrap interval (seed 0, 2000 resamples);
-it does not count repeated cases as independent evidence. Small holdouts, prompt
-differences and provider variability prevent a causal or general superiority
-claim. Run separate development and held-out datasets, retain failures, and
-review results before promoting policy changes.
+**Sua organização exige AppArmor confinado ou controle obrigatório de acesso?** Mantenha a avaliação bloqueada. Este mecanismo usa `apparmor=unconfined` pelas [limitações do Docker rootless](https://docs.docker.com/engine/security/rootless/troubleshoot/#known-limitations). O seccomp integrado é obrigatório. O avaliador não altera AppArmor global nem perfis do sistema.
 
-## Domain corpus
+<a id="oracle-contract-and-intentionally-limited-target-language"></a>
+## Quem decide se a resposta está certa?
 
-`eval/domain-fixtures/catalog.json` catalogs .NET, API, financial, data, UI,
-PowerShell, cloud-plan and AI tasks with concrete broken input artifacts and
-independent expected contracts outside the proposed model workspace. The
-financial pure-Python oracle can use the restricted backend above. Executable .NET,
-HTTP, browser, PowerShell and SQLite fixtures have separate bounded native adapters;
-see [domain acceptance](DOMAIN-ACCEPTANCE.md) and revision-specific test evidence.
-Cloud acceptance is offline policy checking and AI acceptance deterministic retrieval,
-not live provider/model validation. No cloud deployment or real financial
-transaction is authorized by these fixtures.
+O **oráculo** guarda a resposta esperada com o supervisor. No JSON de `schema_version: 2`, cada caso lista verificações nomeadas e vetores limitados. Cada vetor informa arquivo Python de nível superior, função, argumentos JSON e valor ou exceção esperada.
+
+Imagine receber `true` quando a tarefa exige o inteiro `1`. O avaliador distingue esses tipos. Exige o conjunto exato e completo, verifica todos os vetores e rejeita chaves repetidas, números não finitos, documentos múltiplos e término anormal ou por prazo. `turn.completed`, `exit 0`, uma declaração do modelo ou campo `passed` não pontuam sozinhos.
+
+### Por que aceitar tão pouco Python?
+
+Código arbitrário pode alterar o avaliador no mesmo processo ou forjar resultados. Antes da execução, só passam funções puras revisadas estruturalmente. A lista permitida inclui operações de tipos e coleções e métodos comuns de texto, listas e conjuntos.
+
+Ficam de fora importações, atributos privados ou internos de execução, chamadas arbitrárias, efeitos no módulo, substituição de funções internas, `SystemExit`, `os._exit`, sucesso impresso e introspecção do ambiente.
+
+- A fonte tem limite de 16 KiB antes da leitura. Um auxiliar interrompível analisa até 4.096 nós e profundidade 64 em até três segundos, sem executar o alvo.
+- Em POSIX, o auxiliar recebe até dois segundos de CPU. Linux limita ainda o espaço de endereços a 256 MiB. Em Windows e macOS, os orçamentos de entrada limitam estruturalmente a memória, sem comprovação de limite por Job Object.
+
+Código sem suporte fica **NOT VERIFIED**. Não há isolamento universal para Python nem alternativa mais permissiva. Casos adversariais inéditos, comportamentos e invariantes de mutação fora dos vetores permanecem em aberto.
+
+<a id="paired-experiment-controls"></a>
+## O que manter igual em um experimento A/B?
+
+1. Para uma comparação real, use `--run`, modelo e esforço explícitos, orientação revisada, conjunto versionado com `split: holdout` e `--isolated-config` apontando para pasta com `config.toml`. Não copie `auth.json`. Uma chave de API explicitamente configurada no ambiente pode autenticar a CLI.
+2. Use raízes Git limpas e controladas sem políticas `AGENTS.md`, `.agents` ou `.codex`. Exclua perfis e skills globais. Cada amostra recebe HOME, USERPROFILE e CODEX_HOME novos e cópia da configuração revisada.
+3. Embaralhe os casos com `--seed` e alterne AB/BA. Mantenha modelo, esforço e hashes de configuração e dados iguais. Registre hashes das orientações, verificador e eventos, modelo solicitado, repetições, tokens observados e duração. O nome solicitado não atesta a revisão resolvida pelo provedor. Não invente custo.
+4. Cancelamento, excesso de saída ou prazo encerram as árvores de processos da CLI. As cópias de trabalho são removidas em blocos `finally` sem integrar mudanças à fonte dos casos.
+
+O analisador reamostra grupos por caso com bootstrap, semente 0 e 2.000 reamostragens. Repetir o mesmo caso não cria evidências independentes. Poucos casos reservados, diferenças de instruções e variações do provedor limitam conclusões causais ou de superioridade geral. Separe desenvolvimento e avaliação reservada, preserve falhas e revise antes de promover políticas.
+
+<a id="domain-corpus"></a>
+## E se a tarefa usar outra tecnologia?
+
+`eval/domain-fixtures/catalog.json` reúne .NET, API, finanças, dados, interface, PowerShell, planos de nuvem e IA. Há entradas defeituosas e contratos esperados independentes fora da área proposta para o modelo.
+
+O caso financeiro em Python puro pode usar o mecanismo restrito acima. Para .NET, HTTP, navegador, PowerShell e SQLite, consulte [adaptadores nativos e aceite de domínio](DOMAIN-ACCEPTANCE.md) e os resultados da revisão. Nuvem verifica política offline e IA faz busca determinística. Os casos não validam modelos ou provedores ao vivo nem autorizam implantação ou transação financeira real.

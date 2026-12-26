@@ -1,12 +1,14 @@
-# Optional Codex lifecycle adapter
+# Como receber orientações quando o Codex dispara um evento?
 
-**Quando um evento do Codex dispara uma orientação?** Separe cadastro, confiança concedida pelo cliente e observação do evento. Uma simulação de instalação não altera o cliente. Se nada aparecer, confira essas três etapas em ordem antes de repetir o registro.
+<a id="optional-codex-lifecycle-adapter"></a>
 
-[Guia por função](GUIA.md)
+Você cadastrou um *hook* e abriu uma conversa. Nada apareceu. Antes de instalar de novo, descubra até onde o evento chegou. Um hook é uma rotina que o cliente pode chamar em um momento específico.
 
-Guardian hooks are opt-in advisory coordination, not a permission system or universal interceptor. They read bounded JSON on stdin, make no model call, never read transcripts and do not persist prompts. Output contains fixed instructions and filtered role/risk hints, not raw user/repository content.
+[Voltar ao guia por função](GUIA.md)
 
-Events: SessionStart, UserPromptSubmit, SubagentStart and SubagentStop. The last does not endlessly retry or self-certify a child. The principal remains responsible for semantics, current roles and verification.
+## 1. O cadastro está correto?
+
+Troque `PATH` pelo diretório do projeto. Escolha a linha que corresponde à sua intenção. As duas últimas servem para remover o cadastro.
 
 ```sh
 python tools/guardian_hooks.py install --project PATH
@@ -16,12 +18,33 @@ python tools/guardian_hooks.py uninstall --project PATH
 python tools/guardian_hooks.py uninstall --project PATH --apply
 ```
 
-Use `--codex-home EXACT_DIRECTORY` instead for a deliberately chosen personal Codex directory. No global location is inferred. Changes are limited to hooks.json and a namespaced receipt under the selected directory, coordinated by the shared maintenance lock. Foreign groups and values are preserved; JSON formatting may normalize. Receipts contain owned definitions/hashes, not backups of potentially secret foreign commands.
+Na primeira linha, simule a instalação e leia a proposta. Só use `--apply` quando decidir gravar. Confira o resultado com `doctor`. Para um diretório pessoal escolhido deliberadamente, substitua `--project PATH` por `--codex-home EXACT_DIRECTORY`. A ferramenta não escolhe um destino global por conta própria.
 
-Interrupted atomic operations remain visible. Explicit uninstall can remove only the validated receipt if none of its handlers exists, or the exact groups if all exist. Partial/changed ownership blocks. Updated source needs removal/re-registration and review, never silent trust promotion.
+O bloqueio compartilhado de manutenção coordena as mudanças em `hooks.json` e no recibo próprio do Guardian. Os demais grupos e valores ficam intactos, embora a formatação JSON possa mudar. O recibo guarda definições e hashes do Guardian. Copiar comandos de terceiros poderia expor segredos.
 
-**Codex hook trust is separate.** Non-managed hooks must be reviewed/trusted through the supported Codex interface (`/hooks` in the CLI). Guardian never writes trust records or passes a trust-bypass flag. Registered does not mean trusted/executed; project trust, managed policy and active host matter. A CLI feature listing is not a Desktop callback test.
+## 2. O cliente confia nesse cadastro?
 
-Windows commands explicitly invoke PowerShell with quoted paths; shell metacharacters in Windows paths are conservatively rejected. Event data is never shell interpolation. Hook errors are surfaced but may not block tools, so effective OS/sandbox permissions and external authorization remain authoritative.
+Revise os hooks não gerenciados pela interface compatível do Codex (`/hooks` na CLI). Verifique também a confiança no projeto, a política gerenciada e o cliente ativo. O Guardian não concede confiança nem usa opções para pular essa revisão. Ao atualizar a origem, remova o registro antigo, cadastre de novo e repita a análise.
 
-Direct-process tests cover input bounds, duplicate keys, canaries and safe output; registration tests cover dry-run, foreign preservation, interruption and conflicts. Real Codex testing additionally needs fresh chat, resume, compaction and callback evidence; unexercised events remain NOT VERIFIED. [Official hooks documentation](https://learn.chatgpt.com/docs/hooks).
+**Uma operação foi interrompida?** Confira o recibo. Se nenhum manipulador registrado existir, a remoção explícita pode retirar apenas o recibo validado. Se todos existirem e corresponderem ao registro, pode remover os grupos exatos. Uma alteração parcial ou divergente bloqueia a operação. Investigue a diferença antes de prosseguir.
+
+## 3. O evento aconteceu nesse cliente?
+
+| Se você quer observar… | Procure o evento |
+| --- | --- |
+| Início da sessão | `SessionStart` |
+| Envio de um pedido | `UserPromptSubmit` |
+| Início de um agente auxiliar | `SubagentStart` |
+| Fim da execução desse agente | `SubagentStop` |
+
+O último evento não reinicia o agente indefinidamente nem aprova seu trabalho. Cabe ao coordenador interpretar o pedido, conferir os papéis disponíveis e verificar os resultados.
+
+Os hooks são opcionais e orientativos. Recebem JSON de tamanho limitado pela entrada padrão. Devolvem instruções fixas e sugestões filtradas sobre papéis e risco. Não acionam modelos, leem transcrições ou salvam pedidos. O conteúdo bruto do projeto e do usuário fica fora da resposta.
+
+No Windows, os comandos chamam o PowerShell com caminhos entre aspas e rejeitam metacaracteres de shell nos caminhos. Dados de eventos ficam fora da composição de comandos. Um erro visível pode não impedir uma ferramenta de executar. As permissões do sistema e do sandbox e a autorização externa continuam valendo.
+
+## Até onde vai o teste?
+
+Os testes de processo cobrem limites de entrada, chaves duplicadas, marcadores de vazamento e saída segura. Os de registro cobrem simulação, preservação de terceiros, interrupção e conflitos.
+
+Para verificar o uso real, registre a chamada em conversa nova, retomada e compactação de contexto. Ver um recurso listado na CLI não prova que o Desktop o chamou. Marque eventos sem evidência como `NOT VERIFIED`. Consulte a [documentação oficial de hooks](https://learn.chatgpt.com/docs/hooks).

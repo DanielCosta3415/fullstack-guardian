@@ -1,32 +1,59 @@
-# Compatibility and support
+# O Guardian não respondeu como você esperava?
+
+[Início](README.md) · [Instalação e recuperação](docs/DISTRIBUTION.md) · [Relato privado](SECURITY.md)
+
+Comece pelo **primeiro erro**. Se o terminal não encontrou o Python, por exemplo, você ainda não chegou ao instalador. Reinstalar o Guardian nessa situação não vai corrigir o comando.
 
 ## Diagnóstico rápido
 
-| Sintoma | Verificação | Ação |
-|---|---|---|
-| `python` abre a loja ou não existe | Windows: `where.exe python`. macOS/Linux: `command -v python3` | Confirme Python 3.11+ com `--version`. Selecione um interpretador real antes de instalar |
-| A prévia no Windows indica arquivo inexistente | `git --version` e `python --version` no mesmo terminal | Confirme o PATH em um terminal novo. Se um script for bloqueado, preserve a política e consulte [Windows](docs/BROWSER_CHECKS.md) |
-| `--doctor` não encontra o recibo | Compare `--project`, `--user`, `--home` e `CODEX_HOME` | Repita no [destino original](docs/DISTRIBUTION.md). Não reinstale sobre arquivos divergentes |
-| Vejo 29 perfis, esperava 39 | Compare `--all` com `--all --include-packs` na [prévia](docs/VALIDATION.md) | Confirme quais pacotes foram instalados e carregados no cliente |
-| Teste nativo falhou ou foi interrompido | Confira o primeiro erro, pré-requisitos e cota | Preserve a tentativa. Separe o que passou do que ficou sem execução |
+### O comando abre a loja ou não existe
 
-Ao pedir ajuda, inclua versão, sistema, escopo, comando sanitizado e primeiro erro. Remova segredos, nomes de conta, prompts privados e caminhos pessoais. Para uma suspeita de exposição, siga [segurança](SECURITY.md).
+No Windows, rode `where.exe python`. No macOS ou Linux, use `command -v python3`. Confira a versão do interpretador encontrado com `python --version` ou `python3 --version`. Você precisa do Python 3.11 ou superior.
 
-Guardian is a local Python 3.11+ toolchain. VERSION is the source of package identity. Development versions are not stable releases.
+### A prévia do Windows não encontra um arquivo
+
+No mesmo terminal, confira `git --version` e `python --version`. Se você acabou de mudar o PATH, abra outro terminal e repita. O PATH é a lista de pastas onde o sistema procura comandos.
+
+Se uma política bloquear o script, preserve a política e consulte o [guia para Windows](docs/BROWSER_CHECKS.md).
+
+### O diagnóstico não encontra o recibo
+
+Onde você instalou? O recibo identifica os arquivos que o instalador gerencia. Compare `--project`, `--user`, `--home` e a variável `CODEX_HOME` com o [destino original](docs/DISTRIBUTION.md). Repita `--doctor` no mesmo escopo. Se os arquivos divergirem, pare antes de reinstalar.
+
+### Apareceram 29 perfis. Faltam dez?
+
+A prévia com `--all` lista os 29 centrais. Acrescentar `--include-packs` mostra também dez opcionais. [Compare as prévias](docs/VALIDATION.md) e depois confira os pacotes instalados e os papéis disponíveis na conversa. A lista prevista não prova que todos foram carregados.
+
+### O teste nativo parou no meio
+
+Guarde o resultado da tentativa. Anote o primeiro erro e separe os casos concluídos dos que ficaram sem execução. Confira pré-requisitos e cota antes de tentar novamente. Se o cliente não informar o saldo, registre que ele é desconhecido.
+
+## Como pedir ajuda sem expor dados?
+
+Você pode adaptar este exemplo fictício.
+
+> Uso Windows e Python 3.12. Instalei no projeto. Rodei o diagnóstico por usuário e ele não encontrou o recibo. Ao repetir no projeto, o que devo conferir?
+
+Inclua `VERSION`, versão do Codex, comando sem dados privados, código de saída e primeiro erro. Remova credenciais, nomes de conta, caminhos pessoais e pedidos privados. Não publique registros brutos de sessão. Se suspeitar de exposição, [use o fluxo de segurança](SECURITY.md).
 
 ## Support contract
 
-- Static core, registry, planning, pack lifecycle and installer target Windows, Linux and macOS on Python 3.11–3.13. Actual results are tied to a commit in CI; a target is not a claim that every native client was exercised.
-- Native delegation requires authenticated local Codex, supported custom agents/collaboration and readable version-compatible evidence. It consumes quota only after explicit opt-in.
-- CLI execution is a separate backend. File ownership postconditions do not turn a Git worktree into an OS sandbox. Unknown permissions or unsupported strict enforcement fail closed.
-- Grading untrusted generated code requires the declared verified isolation backend. Missing backend means BLOCKED, never host-Python fallback.
-- Models, effort, providers, accounts and permissions are inherited unless a compatible explicit user policy authorizes a change. Unknown availability/quota is unknown.
-- Project instructions, organization requirements and user authorization remain authoritative. No production deployment, credentials changes or external communication is authorized by a profile.
+**Qual ambiente é alvo dos testes?** O núcleo estático, registro, planejamento, pacotes e instalador têm como alvo Windows, Linux e macOS com Python 3.11 a 3.13. Confira a execução de integração contínua (CI) da revisão em questão. Essa matriz não cobre todo cliente nativo.
+
+**O que exige uma conta?** A delegação nativa requer Codex local autenticado, colaboração e perfis personalizados compatíveis, além de registros legíveis da versão usada. A execução que consome cota exige adesão explícita.
+
+**E se eu usar a linha de comando?** O executor da CLI é separado. Conferir os arquivos ao final não transforma uma pasta de trabalho do Git em ambiente isolado. Se a aplicação estrita das regras estiver indisponível ou as permissões forem desconhecidas, interrompa a ação dependente.
+
+Avaliar código gerado sem confiança exige isolamento verificado. Sem esse recurso, marque `BLOCKED`. Não recorra ao Python da máquina para executar a avaliação.
+
+Modelos, esforço, provedores, contas e permissões seguem o contexto herdado, salvo autorização explícita e compatível. Respeite as regras do projeto e da organização. Nenhum perfil autoriza implantação em produção, troca de credenciais ou comunicação externa.
 
 ## Maintenance
 
-Pin reference commits and compare diffs before updating. New source hashes invalidate prior native evidence and compatibility claims. Regenerate the contract catalog only after reviewing profile changes. Simulate install/update/uninstall/rollback before applying; do not delete conflicts or stale maintenance locks blindly.
+1. Confira a versão em `VERSION`. Uma versão de desenvolvimento pode ainda não ser estável. Fixe as revisões e compare as mudanças antes de atualizar.
+2. Revise os perfis antes de regenerar o catálogo. Se os hashes mudarem, refaça as verificações de compatibilidade e execução nativa.
+3. Simule instalação, atualização, remoção ou reversão antes de aplicar. Investigue conflitos e travas antigas sem apagá-los às cegas.
 
-Report failures with VERSION, OS, Python/Codex version, command exit code and sanitized evidence. Do not share credentials, raw session logs or personal paths. Security reports should use a private channel to repository maintainers when available; do not post secrets in issues.
+Para publicar uma versão estável, exija testes da revisão exata, revisão independente G01, decisão G02 aplicável, procedência válida e evidência de aceitação nativa. Liste os ambientes sem verificação e os testes pulados.
 
-Stable release requires the exact revision's tests, independent G01 review, applicable G02 decision, valid provenance and native acceptance evidence. Unverified environments and skips remain explicitly listed in the release record. Breaking contracts require migration notes and a new version; support may be deprecated only with a documented replacement or limitation.
+Mudou um contrato de forma incompatível? Documente a migração e publique uma nova versão. Antes de descontinuar suporte, explique a alternativa ou a limitação.

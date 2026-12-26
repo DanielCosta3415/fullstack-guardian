@@ -6,32 +6,32 @@
 
 ## Documentação oficial OpenAI
 
-1. Subagents, formato de TOML, agentes pessoais/projeto e herança de permissões: https://developers.openai.com/codex/multi-agent
-2. `AGENTS.md` global/projeto, descoberta e precedência: https://developers.openai.com/codex/guides/agents-md
-3. Skills e locais de descoberta (`.agents/skills`, `~/.agents/skills`): https://developers.openai.com/codex/skills
-4. Referência de config (`agents.enabled`, `agents.max_concurrent_threads_per_session`): https://developers.openai.com/codex/config-reference
-5. Melhores práticas de prompts e skills para GPT-6 Astra, 11/09/2026: https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra
-6. Harness engineering, invariantes verificáveis, documentação enxuta, feedback loops: https://openai.com/index/harness-engineering/
-7. Open source Symphony, coordenação e revisão humana: https://openai.com/index/open-source-codex-orchestration-symphony/
-8. Sandboxing, boundary de permissões e aprovações: https://developers.openai.com/pt-BR/docs/sandboxing
-9. Multiagent Agents API: https://developers.openai.com/api/docs/guides/agents-api/multi-agent — **não confundir config de Agents API com config da CLI Codex**.
+1. [Como os subagentes herdam permissões?](https://developers.openai.com/codex/multi-agent) Compare o TOML pessoal e o do projeto.
+2. [Qual arquivo AGENTS.md vale aqui?](https://developers.openai.com/codex/guides/agents-md) Confira descoberta e precedência das instruções.
+3. [Onde ficam as skills?](https://developers.openai.com/codex/skills) Compare `.agents/skills` e `~/.agents/skills`.
+4. [Onde conferir se os agentes estão ativos?](https://developers.openai.com/codex/config-reference) Procure `agents.enabled` e `agents.max_concurrent_threads_per_session`.
+5. [Como escrever instruções e skills?](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) Referência para GPT-6 Astra de 11/09/2026.
+6. [Como tornar uma regra verificável?](https://openai.com/index/harness-engineering/) Veja documentação enxuta e ciclos de retorno.
+7. [Onde entra a revisão humana?](https://openai.com/index/open-source-codex-orchestration-symphony/) Conheça a coordenação do projeto aberto Symphony.
+8. [Qual é o limite de uma permissão?](https://developers.openai.com/pt-BR/docs/sandboxing) Estude isolamento e aprovações.
+9. [Está usando a Agents API?](https://developers.openai.com/api/docs/guides/agents-api/multi-agent) Configure essa API separadamente da CLI Codex.
 
 ## Referências profissionais externas
 
-10. Martin Fowler / Thoughtworks, fitness functions para governança verificável: https://martinfowler.com/articles/fitness-functions-data-products.html
-11. Google SRE Workbook, Simplicity: https://research.google/pubs/the-site-reliability-engineering-workbook-chapter-simplicity/
-12. OWASP ASVS: https://owasp.org/www-project-application-security-verification-standard/
-13. W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
-14. OpenTelemetry: https://opentelemetry.io/docs/
+10. Quer automatizar verificações de arquitetura? Veja [funções de aptidão, Martin Fowler e Thoughtworks](https://martinfowler.com/articles/fitness-functions-data-products.html).
+11. Precisa justificar mais infraestrutura? Leia [Simplicity, Google SRE Workbook](https://research.google/pubs/the-site-reliability-engineering-workbook-chapter-simplicity/).
+12. Para requisitos verificáveis de segurança de aplicações, consulte o [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/).
+13. Para testar acessibilidade, procure os critérios da [WCAG 2.2 do W3C](https://www.w3.org/TR/WCAG22/).
+14. Para entender os sinais que ajudam a investigar uma falha, abra a [documentação do OpenTelemetry](https://opentelemetry.io/docs/).
 
 ## Decisões aplicadas
 
-- **A00 como função do agente principal**: uma definição TOML não instala um roteador mágico sempre ativo. O `AGENTS.md` precisa tornar essa responsabilidade permanente.
-- **Validação em vez de promessa**: critérios estruturais e testes sintéticos são verificáveis; comportamento de agentes precisa de avaliação real separada.
-- **Skills específicas**: descrições curtas e ativação contextual conforme recomendações Astra.
-- **Limites externos**: sandbox/approval são distintos de instruções normativas; nenhum TOML deve ser tratado como uma fronteira de segurança.
-- **Risco separado de arquitetura**: um sistema pequeno pode ser altamente crítico; evitar empilhar infraestrutura desnecessária.
-- **Sem invocação redundante**: apenas agentes com domínio relevante e evidência de necessidade; high-risk aciona auditoria independente.
-- **Arquitetura como função das necessidades**, não da quantidade de tecnologias, extensões ou arquivos.
+Imagine uma alteração pequena que muda quem pode ver uma conta. O volume de código é baixo. E o risco? Essa pergunta explica várias escolhas do Guardian.
 
-Estas fontes fundamentam as decisões; o artefato é um projeto autoral e não uma implementação oficial OpenAI.
+- **Comece pelas necessidades.** Avalie risco e arquitetura separadamente. Um sistema pequeno pode ser crítico. Justifique cada tecnologia pelo problema que resolve.
+- **Escolha quem participa.** A sessão principal assume A00 por meio de `AGENTS.md`. Um perfil TOML sozinho não mantém um roteador ativo. Chame só especialistas relevantes e inclua auditoria independente quando o risco for alto.
+- **Carregue a orientação necessária.** As skills usam descrições curtas e ativação contextual conforme a referência Astra.
+- **Observe os controles reais.** Confira isolamento e aprovações no ambiente. O texto do TOML não impõe sozinho uma fronteira de segurança.
+- **Teste sua conclusão.** Estrutura e casos sintéticos permitem conferir regras. Para avaliar agentes, observe uma execução real separada.
+
+O Guardian é um projeto autoral que usou essas referências. A OpenAI não é a autora desta implementação.

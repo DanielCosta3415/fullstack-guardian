@@ -1,67 +1,72 @@
-# Checks locais reais de serviços e persistência
+# O servidor respondeu. A mudança ficou gravada?
 
-**Como verificar persistência sem tocar produção?** Compare a implementação de referência e a que contém o defeito previsto. Registre o estado após a operação, além do código de resposta. Se ambas passarem pelo mesmo teste, a observação merece investigação.
+[Guia de leitura](GUIA.md) · [Testes](TESTING.md) · [Limites da avaliação](EVALUATION-SAFETY.md)
 
-[Guia por função](GUIA.md)
+Imagine que a conexão cai um instante depois de o banco confirmar um débito. Você recebe um aviso de tempo esgotado. **Repetir a operação é seguro?** A resposta depende do que ficou salvo e de como o sistema reconhece a mesma tentativa.
 
-`tools/guardian_service_checks.py` executa oito fixtures confiáveis e fixas,
-cada uma com implementação correta e um defeito específico. Não executa código
-de candidato, resposta de agente, comando arbitrário, URL fornecida externamente
-ou dependência de produção. O padrão somente descreve o plano.
+Para observar esse tipo de problema sem tocar em produção, use os testes locais de serviço. Cada caso inclui uma implementação de referência e outra com um defeito proposital, chamada de **mutante**. O teste precisa distinguir as duas pelo motivo previsto.
+
+## Quero só conhecer os casos
+
+Na raiz do código, consulte o plano. Este comando descreve os oito cenários.
+
+```sh
+python -B -X utf8 tools/guardian_service_checks.py
+```
+
+Os cenários usam dados e programas de teste fixos, chamados *fixtures*. O executor não recebe URLs externas, comandos arbitrários, código de candidatos, respostas de agentes ou dependências de produção.
+
+## Quero testar e guardar o resultado
+
+Escolha um caminho **novo, fora da pasta do repositório**. Troque o caminho de exemplo abaixo antes de executar. O programa recusa arquivos existentes e caminhos que atravessam links simbólicos ou pontos de redirecionamento do Windows.
 
 ```powershell
-python -B -X utf8 tools/guardian_service_checks.py
 python -B -X utf8 tools/guardian_service_checks.py --run --out C:/workspace/guardian-service-evidence-new
+```
+
+Para testar o próprio verificador, rode separadamente a suíte do módulo.
+
+```sh
 python -B -m unittest tests.test_service_checks -v
 ```
 
-O diretório de saída precisa ser novo e fora do checkout. Arquivos existentes
-e ancestrais symlink/reparse são recusados. As únicas conexões são HTTP direto
-para endereço numérico `127.0.0.1` em portas efêmeras de servidores criados pelo
-próprio ensaio; não se usam proxy nem DNS externo. Threads e sockets são fechados
-e as pastas temporárias são removidas antes de produzir o relatório. Se houver
-erro arbitrário, inclusive import/timeout, o caso permanece ERROR/FAILED.
+## O que observar em cada cenário?
 
-| Caso | Item da auditoria | Observação real e defeito semeado |
-|---|---|---|
-| transaction | S08-P1 | SQLite em disco, débito/outbox, entrada inválida, rollback antes de commit, timeout após commit e reabertura; mutante confirma operação cancelada |
-| fencing | S10-P1 | Worker atrasado liberado após mudança de epoch, CAS no armazenamento, efeito/idempotência após reabertura; mutante omite a condição de fencing |
-| migration | S11-P1 | Dois conectores, SQLITE_BUSY observado, transação DDL parcialmente executada e rollback, retry/forward-fix e reconciliação por chave/valor; mutante confirma DDL incompleto |
-| wire | S09-P1 | HTTP POST e HMAC sobre bytes reais, retry idêntico e replay com conteúdo diferente; mutante normaliza JSON antes de verificar assinatura |
-| consumer | S09-P1 | HTTP JSON com mudança de tipo e enum novo; consumidor antigo/estrito rejeita e tolerante preserva desconhecido; mutante aceita bool como inteiro |
-| resource_auth | RB-S13-2 | HTTP por recurso para dono e outro tenant, exposição observada antes/depois da proteção; mutante omite autorização por recurso |
-| destinations | RB-S13-1 | Stub permitido e proibido, redirect e resolução controlada que muda endereço; mutante revalida somente primeiro hop e resolve novamente antes de conectar |
-| token_rotation | RB-S14-1 | Compact JWT HS256 com HMAC efetivo, kid atual/desconhecido/novo, refresh local permitido, algoritmo e assinatura inválida; mutante ignora allowlist de algoritmo |
+### Se dois processos tentarem gravar ao mesmo tempo
 
-O recibo contém versões reais Python/SQLite/OS, argv do CLI quando executado por
-ele, hashes do harness/fixture, dos seis bancos preservados e dos dois recibos de
-tempo de bloqueio/SQLITE_BUSY, observações por
-variante, discriminador exato e duração. O efeito negativo esperado só é aceito
-se a implementação defeituosa produzir sua divergência específica. Falhar de
-qualquer maneira não conta como rejeitar corretamente o defeito.
+- **`transaction` · S08-P1.** Acompanhe o débito e a mensagem pendente de envio (*outbox*) no SQLite em disco. Compare entrada inválida, cancelamento antes da confirmação e espera esgotada depois dela. Reabra o banco. O mutante deixa gravada uma operação cancelada.
+- **`fencing` · S10-P1.** Um trabalhador atrasado volta depois que outro assumiu a operação. O armazenamento compara a geração atual antes de aceitar a escrita (CAS). Confira se repetir a operação preserva o efeito após reabrir o banco. O mutante ignora a geração.
+- **`migration` · S11-P1.** Duas conexões disputam o banco. Procure `SQLITE_BUSY`. Uma alteração de estrutura (DDL) para no meio. Confira a reversão, a nova tentativa, a correção posterior e os valores por chave. O mutante confirma a estrutura incompleta.
 
-Em um sandbox que bloqueie conexão local, os três testes dependentes de socket
-registram skip explícito **HTTP NOT VERIFIED**, enquanto os testes de SQLite e
-criptografia continuam. O runner `--run` conserva esse bloqueio como ERROR e
-retorna código1; ele não converte a ausência de rede em sucesso. O ensaio completo
-precisa de permissão efetiva para os sockets loopback, sem conceder autorização
-para destinos externos.
+### Se o sistema do outro lado mudar
+
+- **`wire` · S09-P1.** Compare os bytes de um POST HTTP com os de uma repetição idêntica e de um reenvio alterado. O teste confere o código de autenticação HMAC sobre os bytes recebidos. O mutante reorganiza o JSON antes da conferência.
+- **`consumer` · S09-P1.** O servidor muda o tipo de um campo e acrescenta uma opção à lista de valores. O cliente antigo estrito rejeita a novidade. O tolerante preserva o valor desconhecido. O mutante aceita um booleano onde deveria exigir um inteiro.
+
+### Se o acesso ou o destino mudar
+
+- **`resource_auth` · RB-S13-2.** Compare o que o dono e um cliente de outra organização conseguem ver antes e depois da proteção. O mutante deixa de conferir o acesso ao recurso específico.
+- **`destinations` · RB-S13-1.** Observe um destino permitido, outro proibido, um redirecionamento e uma mudança simulada de endereço. O mutante só confere o primeiro destino e resolve o endereço de novo antes da conexão.
+- **`token_rotation` · RB-S14-1.** O teste usa tokens JWT com HS256. Compare o identificador de chave (`kid`) atual, um desconhecido e um novo após a atualização local permitida. Confira também algoritmo e assinatura inválidos. O mutante ignora a lista de algoritmos aceitos.
+
+## Meu teste rejeitou o mutante. Isso basta?
+
+**Por que ele falhou?** Se o defeito esperado era uma gravação indevida, mas faltou importar um módulo, você não observou o defeito. Erros inesperados, inclusive de importação e de tempo, ficam como `ERROR` ou `FAILED`.
+
+No recibo, procure a observação de cada variante, a diferença exata que identifica o defeito e a duração. Compare as versões do Python, SQLite e sistema operacional, os argumentos da linha de comando quando usada e os hashes do executor e do cenário. O registro inclui seis bancos preservados e dois recibos de tempo de bloqueio e `SQLITE_BUSY`.
+
+### E se aparecer HTTP NOT VERIFIED?
+
+O ensaio usa servidores temporários na própria máquina, em `127.0.0.1`, com portas escolhidas pelo sistema. O acesso HTTP é direto, sem proxy nem DNS externo. O programa encerra conexões e tarefas paralelas e limpa as pastas temporárias antes de emitir o relatório.
+
+Se o ambiente impedir conexões locais, três testes dependentes de rede registram `HTTP NOT VERIFIED` e são pulados. Os de SQLite e criptografia continuam. Com `--run`, o bloqueio aparece como `ERROR` e o processo retorna código 1. O ensaio completo precisa de conexão local autorizada. Isso não exige abrir acesso a destinos externos.
 
 ## Limites obrigatórios
 
-Esses checks avaliam implementações confiáveis de fixtures, **não o desempenho
-dos 39 agentes**. Acrescentam subescopos reais e reproduzíveis; não concluem todos
-os critérios dos itens citados. SQLite não comprova semântica de PostgreSQL,
-SQLServer, filas ou armazenamento distribuído. Três linhas são dataset mínimo
-de reconciliação, não evidência de capacidade ou escalonamento geral. O worker
-usa barreira determinística, não exploração exaustiva de interleavings ou
-garantia sob crash de processo/host.
+**O que você pode concluir?** Esses casos medem o comportamento das implementações de teste. Cada um cobre parte do item de auditoria indicado. Nenhum mede o desempenho dos 39 agentes.
 
-A política SSRF usa portas loopback como destinos permitido/proibido e um
-resolver injetado determinístico. Os sockets HTTP são reais; isso **não prova**
-resistência geral à troca de DNS do SO, NAT, IPv6, proxies, redes externas ou
-isolamento de rede. O header de tenant é uma identidade fornecida pelo teste,
-sem afirmar autenticação. JWT HS256 usa criptografia HMAC efetiva, mas não
-comprova OIDC discovery, JWKS/RS256, disponibilidade de emissor externo nem
-cadeia de confiança de fornecedor. Não há certificação profissional, SME,
-holdout privado, benchmark de superioridade ou autorização de release.
+- **Banco e concorrência.** Três linhas permitem comparar dados. Não medem capacidade. O SQLite não representa PostgreSQL, SQL Server, filas ou armazenamento distribuído. A pausa programada do trabalhador testa uma ordem específica, sem cobrir todas as sequências ou quedas da máquina.
+- **Rede.** A proteção contra requisições indevidas do servidor (SSRF) usa conexões reais locais e um resolvedor controlado. Trocas de DNS do sistema, NAT, IPv6, proxies, redes externas e isolamento de rede precisam de verificações próprias.
+- **Identidade.** O teste fornece a organização no cabeçalho. Ele não autentica o usuário. O HMAC é real, mas a descoberta OIDC, as chaves públicas JWKS/RS256, a disponibilidade do emissor e a confiança no fornecedor ficam fora do ensaio.
+
+A avaliação por especialista, o teste com casos privados, a comparação de desempenho e a autorização para publicar exigem evidências separadas.

@@ -1,79 +1,48 @@
-# Bounded professional qualification campaign
+# Como saber se já vale ampliar o uso?
 
 **Que evidências justificam ampliar o uso?** Comece por uma tarefa representativa e defina o critério de interrupção. Se o ensaio local passar mas faltarem observações independentes, registre o resultado local e deixe a decisão de ampliar o uso em aberto.
 
 [Guia por função](GUIA.md)
 
-This campaign advances five separate obligations: real-stack checks, cooperation
-under faults, role-specific transfer and repetition, independent review, and
-integration/global rollout. None can be inferred from another. In particular,
-passing trusted fixture implementations is not an agent performance result.
+Imagine que o navegador detectou uma falha de foco. Quem encontrou o problema, o agente ou um teste preparado? O sucesso de uma implementação confiável mede o teste. Confira separadamente as cinco perguntas abaixo.
 
-## Evidence layers
+<a id="evidence-layers"></a>
+## Qual evidência responde à sua pergunta?
 
-| Layer | Required observations | Does not establish |
+| Pergunta | O que observar | Limite |
 |---|---|---|
-| Native smoke | Actual role, parent, completion and specified fixture outcomes | Professional competence across a domain |
-| Transfer | Fresh role children, varied inputs, host-only expectations, exact schemas and all attempts | Private holdout validity or real framework execution |
-| Real stack | Actual engine/browser, fixed trusted fixtures, positive and specifically rejected faulty controls | Ability of every agent to solve arbitrary projects |
-| Team acceptance | Distinct producers/consumers, fixed obligations and fresh checks; omission, stale/replayed evidence and revocation challenges | Authenticated identity or enforced OS isolation |
-| Release and rollout | Exact-revision CI, provenance, appropriate G01/G02 reviews, recovery and preserved user files | Universal professional certification |
+| O perfil executou? | Perfil real, sessão de origem, conclusão e resultados pedidos | Competência no domínio inteiro continua aberta |
+| Transferiu o raciocínio? | Sessões novas, entradas variadas, respostas só no supervisor, formatos exatos e todas as tentativas | Ainda falta avaliação privada ou uso real da tecnologia |
+| A tecnologia funcionou? | Motor ou navegador real, casos fixos confiáveis, controles válidos aceitos e defeitos esperados rejeitados pelo motivo certo | Outros projetos e agentes precisam de provas próprias |
+| A equipe trabalhou em conjunto? | Produtor e consumidor distintos, obrigações fixas, testes recentes e desafios de omissão, reutilização e revogação | Identidade autenticada e isolamento pelo sistema ficam de fora |
+| A versão pode avançar? | CI da revisão exata, procedência, G01/G02, recuperação e arquivos pessoais preservados | Sem certificação profissional universal |
 
-Use `docs/audit-role-remediation.json` for the 67 original item IDs and their
-exact acceptance scopes. A new observation closes an item only when it covers
-the entire stated criterion, uses the actual required environment, and receives
-distinct review. Partial improvements remain partial. Do not promote all 63
-outstanding criteria merely because all 39 roles returned a valid response.
+Abra `docs/audit-role-remediation.json` e localize o ID entre os 67 itens originais. Para encerrar um item, cubra todo o critério no ambiente exigido e obtenha revisão distinta. Mesmo com 39 respostas válidas, os 63 critérios pendentes precisam de avaliação individual.
 
-## Available evaluation entrypoints
+<a id="available-evaluation-entrypoints"></a>
+## Qual ferramenta escolher?
 
-- `tools/guardian_service_checks.py`: opt-in trusted SQLite, loopback HTTP and
-  cryptographic fixture checks. Read `docs/SERVICE_CHECKS.md` for exact scope.
-- `tools/guardian_browser_checks.py`: opt-in fresh real-browser fixture checks;
-  read `docs/BROWSER_CHECKS.md`. Synthetic composition events are not a real OS
-  IME run, and DOM/keyboard observations are not screen-reader observations.
-- `tools/guardian_transfer_cases.py` and `tools/test_native_transfer.py`: varied
-  public transfer cases, fresh native repetitions and role-level observations;
-  read `docs/TRANSFER_EVALUATION.md` before opting into model/quota consumption.
-- Existing `tools/test_native_agents.py`, `tools/guardian_handoff.py` and
-  `tools/guardian_coordination.py`: native smoke, explicit consumer acceptance,
-  evidence revocation, bounded team recommendations and scheduling.
+- **Serviços.** `tools/guardian_service_checks.py` usa casos confiáveis de SQLite, HTTP local e operações criptográficas. Consulte [testes de serviços](SERVICE_CHECKS.md).
+- **Interface.** `tools/guardian_browser_checks.py` abre um navegador real em ambiente novo. Eventos sintéticos de composição não exercitam o método de entrada do sistema (IME). Observar DOM e teclado não comprova o uso de leitor de tela. Veja [testes de navegador](BROWSER_CHECKS.md).
+- **Repetição.** `tools/guardian_transfer_cases.py` e `tools/test_native_transfer.py` variam casos públicos e observam sessões novas por perfil. Leia [transferência](TRANSFER_EVALUATION.md) antes de consumir cota de modelo.
+- **Cooperação.** Use `tools/test_native_agents.py` para o ensaio nativo básico, `tools/guardian_handoff.py` para aceite pelo consumidor e revogação de provas e `tools/guardian_coordination.py` para equipe e agendamento.
 
-Each runner defaults to preview where provided. An explicit execution switch
-authorizes only its documented fixed local scope. Candidate outputs stay data;
-no artifact may add executable commands, privileges, tool access or destinations.
-Network permission failures, missing dependencies, crashes and timeouts cannot
-count as successful detection of a seeded defect. Preserve those failed runs.
+Onde houver prévia, comece por ela. A opção explícita de execução só permite o escopo local documentado. Trate respostas como dados. Elas não acrescentam comandos executáveis, privilégios, ferramentas ou destinos. Preserve erros de rede, dependências ausentes, travamentos e prazos excedidos. Nenhum deles demonstra que o teste detectou o defeito preparado.
 
-## Repetition and independence
+<a id="repetition-and-independence"></a>
+## Posso repetir só os erros?
 
-Fix the case inventory, repetitions, seed and acceptance rule before executing.
-Do not rerun only failed cases to report a favorable batch. Separate observed
-errors, missing results, inconclusive checks and structural parsing failures.
-Keep per-role numerators and denominators, not only an aggregate percentage.
-Small samples have wide uncertainty intervals even when every sample succeeds.
-Repetitions on the same model and cases do not prove broad independence.
+Para relatar a campanha, fixe antes os casos, repetições, semente e regra de aceite. Não monte um conjunto favorável repetindo só falhas. Separe erros observados, resultados ausentes, verificações inconclusivas e falhas de leitura estrutural.
 
-A public seeded generator is not a private holdout. Independent AI review is
-useful corroboration, not external accreditation or a human expert baseline.
-No comparative worldwide ranking follows without a suitable matched benchmark.
-The campaign preserves the user's model/effort and ordinary authentication; no
-account, credential, model or reasoning change may be used to evade a limit.
+Informe acertos e total por perfil. Uma amostra pequena tem grande incerteza mesmo com todos os acertos. Repetir modelo e casos não comprova independência. Um gerador público com semente não cria prova privada. A revisão por outra IA ajuda a conferir resultados, sem substituir acreditação externa ou referência humana. Rankings exigem comparação equivalente.
 
-## Rollout boundary
+Preserve modelo, esforço e autenticação habituais. Não troque conta, credencial, modelo ou esforço para escapar de um limite.
 
-The operator selected the existing `operator-autonomous` release policy. This
-permits distinct bounded G01/G02 AI reviews and corroborated local native runs
-instead of human review and a dedicated remote Codex machine. It preserves CI,
-artifact integrity/provenance, recovery, sandbox and truthful reporting.
+<a id="rollout-boundary"></a>
+## Quando atualizar a instalação global?
 
-Global installation is a separate operation: perform a current dry-run, preserve
-unowned configuration/profile bytes, retain rollback material, apply only the
-authorized managed update, then execute doctor and actual global/native checks.
-Never label a project-installed run as validation of the global installation.
-Report the exact revision, installed profiles, optional pack state, evidence
-scope and remaining unverified obligations after rollout.
+Nesta campanha o operador escolheu `operator-autonomous`. A política admite pareceres distintos de IA G01/G02 e execuções nativas locais corroboradas em lugar da revisão humana e da máquina Codex remota dedicada. Mantém CI, integridade, procedência, recuperação, isolamento e relato fiel.
 
-Campaign reports and mutable observations belong in project-local ignored state
-or an explicit local output directory. Do not commit raw native sessions,
-authentication files, personal prompts or account identifiers to the package.
+1. Simule a atualização atual e preserve configurações e perfis não gerenciados, byte a byte. Guarde material de reversão.
+2. Aplique só a alteração gerenciada autorizada. Execute diagnóstico e testes globais e nativos reais. Um ensaio dentro do projeto continua limitado ao projeto.
+3. Informe revisão, perfis, estado dos pacotes opcionais, escopo e pendências. Guarde relatórios e observações mutáveis na área local ignorada do projeto ou em pasta de saída explícita. Exclua do pacote sessões brutas, arquivos de autenticação, instruções pessoais e identificadores de conta.

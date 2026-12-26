@@ -1,68 +1,59 @@
-# Artifact identity and scope checks
+# Como saber se o patch de hoje é o que você revisou ontem?
 
-**O patch revisado é o que será integrado?** Uma edição posterior pode alterar permissões ou o índice Git mesmo sem mudar o texto exibido. Compare o estado completo antes de aceitar a entrega. Se houver divergência, refaça a revisão do artefato atual.
+<a id="artifact-identity-and-scope-checks"></a>
 
-[Guia por função](GUIA.md)
+Você abriu o arquivo e o texto continua igual. Mas alguém o tornou executável no índice do Git, a área que prepara o próximo commit. A revisão anterior ainda vale? **Não.** A alteração de modo também conta como escrita.
 
-The supervisor seals a versioned semantic snapshot of each private checkout:
+[Voltar ao guia por função](GUIA.md)
 
-- SHA-256 of every regular working-tree file, including ignored files;
-- filesystem permission bits for those files, so POSIX chmod cannot hide behind `core.filemode=false`;
-- the exact Git HEAD/base revision;
-- canonical index path, mode, object ID and merge stage;
-- SHA-256 of the exact canonical binary diff against HEAD, including mode changes.
+## O que o supervisor compara?
 
-Git symlink/gitlink index types and unmerged stages are unsupported and fail
-closed. The snapshot does not hash the whole `.git` directory: timestamps,
-description, reflogs, index stat caches and other volatile administration are
-not the reviewed artifact. The content-only `inventory()` API remains available
-for professional path/hash claims; it is insufficient for supervisor acceptance.
+Para cada cópia privada do repositório, o supervisor registra uma fotografia versionada do estado que importa para a revisão.
 
-`artifact_scope_delta()` evaluates content, filesystem mode and index metadata
-per path. A mode-only write is a write: read-only tasks and changes outside
-ownership fail, and protected paths remain protected even when explicitly
-listed. The executor uses this check in sequential execution, safe read retry,
-and parallel read-only execution. The workflow also verifies that supervisor
-checks did not mutate the semantic snapshot.
+| Examine | O que entra na comparação |
+| --- | --- |
+| Arquivos locais | SHA-256 de cada arquivo regular, inclusive os ignorados pelo Git |
+| Permissões | Bits do sistema de arquivos, mesmo com `core.filemode=false` |
+| Ponto de partida | Revisão exata de base, `HEAD` |
+| Índice do Git | Caminho canônico, modo, identificador do objeto e estágio da mesclagem |
+| Patch | SHA-256 da diferença binária canônica contra `HEAD`, incluindo mudanças de modo |
 
-A verified workflow or integration inspection recomputes this snapshot. Changed
-bytes, modes, staged metadata, type, base or diff invalidate prior production
-and review evidence. The same canonical diff function supplies the reviewed,
-confirmed and applied patches. Exact patch SHA-256 confirmation, trusted scoped
-grants, locking, applicability checks and post-apply comparison remain required.
+O SHA-256 funciona aqui como uma impressão digital dos bytes. Se os bytes mudarem, você precisará conferir o novo resultado. A função `inventory()` continua útil para alegações de caminho e conteúdo. Sozinha, deixa de fora itens necessários para o aceite do supervisor.
 
-Existing runs produced with a content-only artifact seal are deliberately not
-upgraded by relabeling their evidence. They require a fresh reviewed run under
-the stronger seal. Existing published native qualification results retain their
-original revision and scope; a hash format change cannot certify them anew.
+Links simbólicos, referências a submódulos (`gitlink`) e estágios com conflitos no índice interrompem a verificação. Já datas administrativas, descrição, histórico local de referências e caches de estatísticas do índice podem variar sem alterar a entrega. Por isso a comparação não inclui toda a pasta `.git`.
 
-These are local drift checks, not authenticated identity, a malicious-writer
-boundary or OS containment. Snapshot reads are not an atomic filesystem
-transaction. They neither authorize execution nor verify that candidate code
-is safe. Runtime permissions and explicit external authorization still apply.
-Git patches transfer Git file modes (regular/executable), not every filesystem
-permission bit; sealing additional permission bits detects drift and does not
-promise to replicate ACLs or arbitrary POSIX permissions at integration.
+## E se algo mudar no meio do caminho?
 
-Regression coverage is in `tests/test_artifact_seal.py` and
-`tests/test_guardian_workflow.py`: unchanged positives, index-only chmod, POSIX
-chmod (skipped on Windows), mode ownership, unsupported types, staged-only
-content drift, cosmetic/volatile metadata stability, and stale patch rejection.
+1. `artifact_scope_delta()` examina conteúdo, modo e metadados do índice por caminho. Uma escrita falha em tarefa de leitura ou fora do escopo atribuído. Listar um caminho protegido não revoga sua proteção.
 
-## Historical profile migration regression
+2. O executor aplica essa regra em sequência, nas repetições seguras de leitura e em leituras paralelas. O fluxo também confere se os próprios testes do supervisor modificaram a fotografia.
 
-`tests/test_audit_installer_migration.py` installs the 39 pinned historical
-profile bytes from revision `e476aee7398b60e5c1a086941891262abf55ed0e`
-into an isolated fake home, updates the 29 core plus all ten optional profiles,
-checks current catalog hashes, and rolls back to byte-exact prior content and
-receipts. Separate negative cases preserve edited core/optional profiles and
-refuse overwriting. Existing user configuration, policy preamble and an unrelated
-custom agent are controls.
+3. Ao verificar o fluxo ou inspecionar a integração, recalcule o estado. Mudanças de bytes, modo, índice, tipo, base ou diferença invalidam a evidência de produção e revisão. Repita o trabalho afetado sobre o estado atual.
 
-The historical fixture is UTF-8 data with per-file SHA-256, not Python code.
-The test source image combines those historical profile/policy/version bytes
-with current surrounding metadata; only current trusted installer/pack APIs
-run. This establishes the profile ownership migration and rollback contract,
-not a full historical-runtime compatibility matrix or native Codex loading.
-Transaction backup directories are intentionally retained and excluded from
-the byte-exact restored-installation comparison. No real global home changes.
+4. Use a mesma função de comparação canônica para revisar, confirmar e aplicar o patch. Confira o SHA-256 exato, as autorizações de escopo, o bloqueio e a aplicabilidade. Compare outra vez depois de aplicar.
+
+Uma execução antiga que registrou só conteúdo precisa de nova revisão com o registro completo. Preserve a revisão e o escopo originais dos resultados nativos publicados. Mudar o formato de um hash não renova esses resultados.
+
+## Que riscos continuam abertos?
+
+A leitura local ocorre em etapas, sem uma transação atômica do sistema de arquivos. Quem pode alterar a máquina também pode interferir nos registros. Eles não autenticam autoria, isolam processos, autorizam execução ou demonstram segurança do código. Mantenha as permissões efetivas e a autorização externa.
+
+O Git transfere o modo regular ou executável. Registrar permissões adicionais ajuda a detectar mudanças, mas não garante reproduzir todas as permissões POSIX ou listas de controle de acesso (ACLs).
+
+## Como reproduzir as regressões?
+
+Leia `tests/test_artifact_seal.py` e `tests/test_guardian_workflow.py`. Compare um caso intacto com uma mudança apenas no índice ou de modo. Há casos para limites de escrita, tipos incompatíveis, conteúdo alterado só no índice, metadados voláteis e patch obsoleto. O teste de `chmod` POSIX é pulado no Windows.
+
+<a id="historical-profile-migration-regression"></a>
+
+## O que a migração histórica comprova?
+
+Em `tests/test_audit_installer_migration.py`, acompanhe a sequência em uma pasta pessoal simulada.
+
+- O teste instala 39 perfis da revisão `e476aee7398b60e5c1a086941891262abf55ed0e`. São dados UTF-8 com SHA-256 individual.
+
+- Atualiza 29 perfis centrais e dez opcionais, confere o catálogo atual e desfaz a atualização. Conteúdo e recibos devem voltar byte a byte. As pastas de backup ficam preservadas e fora dessa comparação.
+
+- Em cenários separados, o instalador recusa sobrescrever perfis editados. A configuração, o preâmbulo da política e um agente personalizado alheio ao Guardian servem de controle.
+
+A imagem combina os perfis, a política e a versão históricos com metadados atuais. Só as APIs confiáveis atuais de instalação e pacotes executam. O teste cobre propriedade e reversão dos perfis sem tocar no perfil global real. A compatibilidade de todo o runtime antigo e o carregamento nativo no Codex exigem outros testes.

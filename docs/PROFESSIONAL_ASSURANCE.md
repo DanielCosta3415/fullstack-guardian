@@ -1,45 +1,57 @@
-# Professional assurance and cooperative results
+# Como você confere a entrega de um especialista?
 
 **O que um contrato exige do especialista?** Comece pelo resultado que a equipe precisa aceitar. Por exemplo, ao revisar uma API, identifique consumidores, mudança observável e teste de compatibilidade. Vincule cada conclusão a uma obrigação do contrato e ao artefato entregue.
 
 [Guia por função](GUIA.md)
 
-The professional contracts address the N01–N18 audit findings. See the [history](COMPLETION-STATUS.md) for the original scope. Implementation, native loading, narrow development observations and professional qualification are distinct. No role is advertised as universally expert or infallible.
+Os contratos respondem aos achados N01–N18 da [auditoria histórica](COMPLETION-STATUS.md). Um perfil pode estar implementado e até carregar no cliente. Ainda falta mostrar o que consegue fazer em uma tarefa e em quais condições.
 
-## Contracts and planning
+<a id="contracts-and-planning"></a>
+## Antes de distribuir o trabalho, que obrigação você quer cumprir?
 
-`core/professional-contracts-v1.json` contains all 39 professional definitions. Typed capabilities are checked against 132 taxonomy entries; routing terms are separate lexical hints. Required/conditional/optional tool needs do not assert availability or grant authority. G01/G02 permit review/exploration rather than implementation; S07 explicitly covers i18n.
+Imagine que uma API passe a exigir o idioma do usuário. Quem verifica o impacto internacional? S07 cobre internacionalização (i18n). G01 e G02 investigam e revisam, sem implementar.
 
-The primary assumes A00 and interprets user obligations, context and risks. It can finish simple tasks directly. The router recommends the smallest relevant team; lexical improvements do not prove complete semantic understanding. Applicable phase owners are selected or explicitly not delegated, with reasons pending primary confirmation. Imported plans reconstitute bindings, gates, risk and budget. Every task includes a request obligation marked as a proposal, plus applicable explicit obligations. No plan self-certifies coverage.
+Compare os 39 contratos de `core/professional-contracts-v1.json` com as 132 entradas da taxonomia de capacidades. Palavras de roteamento ajudam a encontrar perfis. Uma ferramenta obrigatória, condicional ou opcional ainda precisa estar disponível e autorizada.
 
-Each planned role binds its complete professional contract hash and result fields. A changed mission, method, capability or handoff invalidates old plans even if checkpoints stay the same. Consult `guardian.py route --help` and `guardian_platform.py plan --help` for stage and reviewed intent-file inputs.
+A sessão principal assume A00, interpreta contexto, obrigações e riscos e pode resolver tarefas simples diretamente. O roteador sugere a menor equipe relevante. Confirme cada responsável de etapa ou explique a escolha de não delegar. Palavras-chave sozinhas não garantem interpretação correta.
 
-## Results and integration
+Planos importados recompõem vínculos, pontos de controle, risco e orçamento. Cada tarefa inclui a proposta de obrigação derivada do pedido e as obrigações explícitas pertinentes. Confira a cobertura. O plano vincula o hash do contrato completo e os campos do resultado.
 
-Bounded CLI tasks return a closed12-field professional result: task/agent/version, obligations, artifacts, facts, assumptions, decisions, checks, unknowns, risks and handoff. Producers cannot declare verified status or accept their own handoff. Results cite relative artifacts and real hashes; incomplete obligations remain explicit.
+Mudou a missão, o método, a capacidade ou a entrega? Refaça o plano mesmo que o checkpoint continue igual. Consulte `guardian.py route --help` e `guardian_platform.py plan --help` para etapas e arquivo de intenção revisado.
 
-Completion is only produced. The supervisor compares typed output to the actual CLI stream, artifact bytes and approved checks. Claimed checks require matching argv, relative cwd and independently observed outcomes. Missing outputs, changed artifacts, blocked obligations and new material risk prevent verification. Review identities are supplied by the operator, not authenticated SME credentials.
+<a id="results-and-integration"></a>
+## A tarefa terminou. Você já pode integrá-la?
 
-Supervised integration is the default: absence of a workflow never silently selects legacy behavior. Manual mode requires `--mode manual --acknowledge-unverified` plus the exact reviewed patch hash, refuses to relabel a supervised run, and records `NOT_VERIFIED_BY_SUPERVISOR`. Neither path commits, pushes or deploys.
+1. **Confira os 12 campos.** Tarefa, agente, versão, obrigações, artefatos, fatos, hipóteses, decisões, verificações, incógnitas, riscos e repasse. A CLI exige esse formato fechado. Cite caminhos relativos e hashes reais. Deixe explícito o que falta.
+2. **Confira a execução.** Quem produziu não pode declarar verificação ou aceitar o próprio repasse. O supervisor compara a saída estruturada com eventos da CLI, bytes e verificações autorizadas.
 
-## Evaluation layers
+   Argumentos, diretório relativo e resultados observados de forma independente precisam coincidir. Saída ausente, arquivo alterado, obrigação bloqueada ou risco material novo impedem a verificação. O operador informa a identidade dos revisores, sem autenticar credenciais profissionais.
+3. **Escolha o modo.** O padrão é supervisionado, mesmo quando falta o fluxo. O modo manual exige `--mode manual --acknowledge-unverified` e o hash exato do patch revisado. Recusa reclassificar uma execução supervisionada e registra `NOT_VERIFIED_BY_SUPERVISOR`. Nenhum modo cria commit, envia ou implanta.
 
-- Static contracts and regression tests verify the control software.
-- Native smoke verifies role identity, completion and paired checks. Schema 2 seeded failures require the specific expected assertion rather than arbitrary exit1.
-- Public development cases evaluate narrow domain reasoning. The typed harness plans 39 roles with two fresh attempts each; it does not run the 103 open SME scenarios.
-- Open professional judgments require independent specialist review against actual artifacts. Their definitions are not passed tests.
-- Private holdout and calibrated SME evaluation need a separate controlled process. Paired A/B remains subject to the user's isolated-authentication decision.
+<a id="evaluation-layers"></a>
+## Qual teste responde à sua pergunta?
 
-`test_native_qualification.py` previews without quota. `--run --out NEW_DIRECTORY` uses existing Codex authentication and inherited model, installing core/packs only in a disposable project. Parent/role/trial/spawn/completion/model/final-JSON correlation and postconditions are checked independently. Oracles are outside the child project, but inherited read permissions are not OS isolation. Public cases are not secret holdout. JSON observations remain uncredentialed even when checks pass.
+- **Os controles funcionam?** Confira contratos estáticos e regressões.
+- **O perfil executou?** O teste nativo básico confirma identidade, conclusão e verificações relacionadas. No esquema 2, o defeito preparado precisa provocar a asserção esperada. Código 1 genérico não basta.
+- **Resolveu o caso público?** O executor estruturado prevê 39 perfis com duas tentativas novas por perfil. Os 103 cenários abertos para especialistas ficam em outra camada.
+- **O julgamento é adequado?** Um especialista independente precisa avaliar os artefatos reais. Ter um enunciado não comprova aprovação.
+- **Generaliza?** Casos privados reservados e avaliação calibrada por especialistas exigem processo próprio. A comparação A/B depende da decisão do usuário sobre autenticação isolada.
 
-Record revision/profile/model/harness/stack/corpus and repetitions. Preserve wrong answers, quota failures, missing sessions and drift; never edit an oracle merely to accept an answer. Version a genuinely ambiguous case separately. Never attribute a previous SHA's run to the current candidate.
+`test_native_qualification.py` mostra a prévia sem gastar cota. Com `--run --out NEW_DIRECTORY` usa autenticação existente e modelo herdado. Instala núcleo e pacotes apenas em projeto descartável. A supervisão confere origem, perfil, tentativa, criação, conclusão, modelo, JSON final e condições posteriores.
 
-The corpus preflight implements a deliberately bounded JSON Schema subset for these public artifacts: closed objects, required fields, scalar types, arrays and enums. Unsupported assertions, invalid schemas and oracle/type mismatches fail before native execution; this is not a general JSON Schema engine. Boolean values cannot stand in for integers.
+As respostas de referência ficam fora do projeto filho. Permissões herdadas de leitura não garantem isolamento pelo sistema. O conjunto é público e os registros JSON não autenticam credenciais.
 
-Corpus 1.0.0 at bd23370 produced 78 corroborated native children and 71 exact matches. 34 of 39 cases matched in both trials. Two independent reviews of all 39 scenarios found competing interpretations in the five mismatching cases and additional ambiguity in passing cases. Corpus 1.1.0 clarifies subject, units, assumptions and required versus observed values prospectively, retaining all original oracle values and 103 open SME designs. Historical failures stay recorded. New runs against this calibrated public corpus are development regressions, not independent holdout evidence or proof of universal professional competence.
+Registre revisão, perfil, modelo, executor, tecnologias, conjunto e repetições. Preserve erros, falta de cota, sessões ausentes e divergências. Se um caso for ambíguo, crie outra versão. Não ajuste a referência para aprovar uma resposta nem transfira um resultado entre commits.
 
-## Cooperation and scope
+Antes da execução, a validação aceita um subconjunto de JSON Schema com objetos fechados, campos obrigatórios, tipos escalares, listas e enumerações. Rejeita regras sem suporte, esquemas inválidos, referência de tipo incompatível e booleanos no lugar de inteiros.
 
-The principal maps the final delivery to requirements, validates handoffs and resolves disagreement with evidence. Shared writes remain serialized; independent read work can parallelize within real limits. Unknown tools/isolation block dependent work while independent authorized tasks continue. Skills and context are loaded by need rather than all at once.
+**Exemplo histórico.** No commit `bd23370`, conjunto 1.0.0, houve 78 sessões filhas confirmadas e 71 acertos exatos. Em 34 de 39 casos, as duas tentativas acertaram. Duas revisões independentes dos 39 cenários encontraram leituras concorrentes nos cinco casos divergentes e ambiguidades até em acertos.
 
-These controls cannot establish expertise across every IT/STEM field or guarantee future-client/production behavior. Qualification must stay scoped to measured work and be invalidated on material changes. More profiles and higher model effort alone are not quality evidence.
+A versão 1.1.0 esclareceu sujeito, unidades, premissas e valores exigidos ou observados para o futuro. Preservou todas as respostas de referência, as 103 propostas abertas e as falhas históricas. Novas execuções medem regressões públicas.
+
+<a id="cooperation-and-scope"></a>
+## Como encerrar uma divergência?
+
+Associe a entrega final aos requisitos, confira os repasses e use provas para decidir. Serialize escritas compartilhadas. Leituras independentes podem ocorrer em paralelo dentro dos limites reais. Se ferramenta ou isolamento forem incertos, bloqueie a parte dependente e continue o trabalho independente autorizado. Carregue apenas as skills e o contexto necessários.
+
+Limite a qualificação ao trabalho medido e reavalie após mudanças relevantes. Quantidade de perfis e esforço do modelo não provam competência em toda a área nem garantem comportamento futuro em produção.

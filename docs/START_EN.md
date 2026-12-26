@@ -1,49 +1,70 @@
-# Guardian in one working session
+# What can you check in one Guardian session?
 
-[Project home in Portuguese](../README.md) · [Architecture](ARCHITECTURE_EVOLUTION.md) · [Operations](PLATFORM_ENGINEERING.md) · [Support](../SUPPORT.md)
+[Home in Portuguese](../README.md) · [Reading paths](GUIA.md) · [Support](../SUPPORT.md)
 
-Guardian helps a Codex user turn a request into scoped work with checks and a review trail. For example, when an API field changes, ask who consumes it, what might break and which test would show the break. The primary thread decides whether direct work is enough. It can call available specialists when independent perspectives matter.
+Suppose you rename a field in an API response. Your tests pass. Will yesterday’s mobile app still work?
+
+Guardian helps you ask Codex to trace the field to its consumers, find a test that would catch a break and tell you what remains unknown. The main conversation decides when it can answer directly and when an independent specialist would help.
 
 ## Try a local preview
 
-Open a reviewed source checkout or extracted release at the directory containing `install.py`. Use Python 3.11 or later and Git. Substitute `python3` for `python` where appropriate. No model call is needed for these examples.
+Open a reviewed checkout or extract the release ZIP. Start in the folder containing `install.py`. Have Git and Python 3.11 or later available. Substitute `python3` for `python` if needed.
 
 ```sh
 python --version
 python tools/guardian.py validate
+```
+
+Look for `"ok": true`. If validation fails, resolve the first error before installing. If it passes, try these two local commands.
+
+```sh
 python tools/guardian.py route --project . --prompt "Review an API field change without editing files"
 python tools/test_native_agents.py --all --include-packs
 ```
 
-Look for a successful validation, read the suggested mode and risk, then inspect the planned role names. The last command lists 39 profiles. Omit `--include-packs` to see the 29 core profiles. A preview cannot demonstrate that a profile is installed or that a model completed the task.
+The first suggests a mode, risk and reviewers for the current folder. The second lists 39 planned profiles. Drop `--include-packs` to see just the 29 core profiles.
+
+**Did any specialist run?** No. Both commands work without calling a model. The preview can list a profile even if your client hasn’t loaded it.
 
 ## Install in one existing project
 
-Replace `../my-project` with a real directory other than this checkout. Run the first command alone, review the planned operation and stop if there is a conflict.
+Replace `../my-project` with an existing folder outside this checkout. Start with a simulation.
 
 ```sh
 python install.py --project "../my-project"
 ```
 
-If you approve that destination, apply and check the result.
+Check the destination and proposed changes. Stop if you see a conflict. Want this for your whole account? Start over with `--user` in place of the project option and keep that scope for every step.
+
+If you approve the project changes, apply them.
 
 ```sh
 python install.py --project "../my-project" --apply
+```
+
+Now check the same folder.
+
+```sh
 python install.py --project "../my-project" --doctor
 ```
 
-The project receives a local runtime in `.guardian/`, account-style configuration under `.codex/`, skills under `.agents/skills/` and an instruction block in `AGENTS.md`. Review changes before sharing them. For account scope use `--user` instead of the project option throughout. Keep the ownership receipt and backups. To preview removal, use the original scope with `--uninstall` and omit `--apply`.
+Read the warnings. Look for the runtime in `.guardian/`, configuration in `.codex/`, skills in `.agents/skills/` and instructions in `AGENTS.md`. Review what you intend to share. Keep the ownership receipt and backups. To preview removal, use the original scope with `--uninstall` and omit `--apply`.
 
 ## Check the result in Codex
 
-Read any warnings from the doctor. Open a fresh conversation in the configured project with a compatible authenticated client. Ask “Trace one API request to its validation and identify the test that covers invalid input. Report what you could not verify.” Inspect the paths and actual test result. For formal native runs, review the [global validation procedure](GLOBAL-NATIVE-VALIDATION.md) first. Live runs consume account quota.
+Open a fresh conversation in that project using a compatible, authenticated client. Try this request.
 
-## Explore the implementation
+> Trace one API field from the response to a consumer. Find a test using the old field name. Show the paths you checked and tell me what you couldn’t verify.
 
-The optional Portuguese diagrams trace [installation](atlas/instalacao.html) and [routing](atlas/roteamento.html). Open the local HTML files in a browser. The [English architecture map](ARCHITECTURE_EVOLUTION.md) explains the boundaries in text.
+Open the cited test. Does it actually exercise an old client? If it checks only the new response, you still have an open question. Ask for a compatibility test before you rely on the change.
+
+Live native runs consume account quota. Review the [global procedure](GLOBAL-NATIVE-VALIDATION.md) before choosing one.
 
 ## Where to go next
 
-- [Catalog](CATALOG.md) and [coordination](COORDINATION_RUNTIME.md) explain who produces a result and how it is checked.
-- [Security](../SECURITY.md) covers untrusted inputs. [Continuity](CONTINUATION.md) explains how to resume a bounded task.
-- [Release acceptance](RELEASE_ACCEPTANCE.md) separates a local test from approval to publish. [Evidence by revision](COMPLETION-STATUS.md) separates historical records from current checks.
+The following guides are primarily in Portuguese.
+
+- **How does it work?** Open the local [installation](atlas/instalacao.html) and [routing](atlas/roteamento.html) diagrams in a browser or read the [architecture overview](ARCHITECTURE_EVOLUTION.md).
+- **Who checks the result?** Look up a [role](CATALOG.md), then follow the [review process](COORDINATION_RUNTIME.md).
+- **What should I keep private?** Check the [security guidelines](../SECURITY.md) before you [save progress](CONTINUATION.md).
+- **Can we publish?** Compare the [release criteria](RELEASE_ACCEPTANCE.md) with the [evidence for that revision](COMPLETION-STATUS.md).

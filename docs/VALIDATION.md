@@ -1,16 +1,50 @@
 # Validação e alcance das evidências
 
-Para testar a revisão que você tem em mãos, vá à [verificação nativa](#verificação-nativa-pelo-usuário) ou siga os [testes locais](TESTING.md). As duas primeiras seções registram o passado. Uma tag distinta exige evidência nova.
+**O Guardian encontrou o perfil ou chegou a usá-lo?** Se você só viu uma lista de nomes, verificou uma previsão. Se quer saber o que o agente fez, procure a sessão e a saída do teste.
+
+| Que dúvida você tem? | Onde começar |
+| --- | --- |
+| O código funciona aqui? | [Testes locais](TESTING.md) |
+| Quero comparar os conjuntos de 29 e 39 perfis. | [Verificação nativa pelo usuário](#verificação-nativa-pelo-usuário) |
+| Quero conferir os agentes que instalei na minha conta. | [Validação global](GLOBAL-NATIVE-VALIDATION.md) |
+
+## Verificação nativa pelo usuário
+
+### Qual conjunto preciso verificar?
+
+Na raiz do código-fonte, execute estas duas prévias. Nenhuma delas chama um modelo.
+
+```sh
+python tools/test_native_agents.py --all
+python tools/test_native_agents.py --all --include-packs
+```
+
+Leia a lista `native_types`. A primeira deve mostrar os 29 perfis centrais. A segunda acrescenta dez opcionais, chegando a 39. Ambas planejam um projeto descartável. Para examinar a instalação pessoal, siga a [validação global](GLOBAL-NATIVE-VALIDATION.md).
+
+### Quero observar a execução. Como começo?
+
+Para uma verificação pequena, abra uma conversa normal nova. Peça uma tarefa delimitada. Por exemplo, peça que um perfil disponível examine a compatibilidade de um campo de API sem editar arquivos. Confira o papel efetivamente usado, o resultado e os testes observados.
+
+A equipe pode mudar durante o trabalho. Se o perfil esperado não apareceu, confira a decisão antes de concluir que faltou instalação. Sessões efêmeras tiveram limitações de delegação no cliente avaliado.
+
+Para executar a bateria, você precisa de **autorização, conta autenticada e cota**.
+
+1. Anote a revisão e escolha o conjunto antes de iniciar.
+2. Acrescente `--run --out DIRETORIO_NOVO` a **um** dos comandos de prévia. Use uma pasta nova para cada tentativa.
+3. Compare cada nome esperado com o resultado individual. Registre falhas e indisponibilidades. Não some execuções incompletas para declarar sucesso.
+4. Marque ambientes e integrações ausentes como não verificados. Preserve registros privados e identificadores de sessão fora dos arquivos compartilhados.
 
 ## Evidência histórica da linha v2.0
 
-Em Windows com Codex desktop 26.1007.71326 e CLI 0.162 alpha, os 29 papéis foram executados individualmente em casos controlados. Os 23 testes unitários da preparação local e 20 cenários de roteamento passaram. Houve verificação independente de três implementações.
+Como interpretar um relatório antigo? Comece pelo ambiente. No Windows com Codex Desktop 26.1007.71326 e CLI 0.162 alpha, os 29 papéis executaram individualmente casos controlados. Passaram 23 testes unitários da preparação local e 20 cenários de roteamento. Três implementações tiveram verificação independente.
 
-Essas evidências não demonstram todas as 132 capacidades, compatibilidade universal, segurança absoluta nem prontidão de produção. Logs privados e identificadores de sessão não são distribuídos.
+O exercício não cobriu todas as 132 capacidades, todos os clientes, segurança absoluta ou prontidão para produção. Outra tag exige nova evidência.
 
 ## Release v2.1.0
 
-Os checks públicos associados à tag e ao commit são a referência para a distribuição. A matriz CI cobre Windows/Linux/macOS e Python 3.11/3.12/3.13: somente jobs concluídos com sucesso contam como aprovados. Execução nativa em outros sistemas deve ser classificada como NÃO VERIFICADA até existir teste real.
+Para investigar uma distribuição histórica, localize as verificações públicas da tag e do commit. Na matriz de integração contínua (CI), cruze Windows, Linux e macOS com Python 3.11, 3.12 e 3.13. Conte apenas execuções concluídas com sucesso. Um teste nativo em outro sistema permanece **não verificado** até a execução real.
+
+Estes comandos ajudam a distinguir testes de código e diagnóstico da instalação pessoal.
 
 ```sh
 python -m unittest discover -s tests -v
@@ -19,23 +53,4 @@ python tools/guardian.py eval
 python install.py --user --doctor
 ```
 
-Os testes automatizados devem cobrir instalação isolada, idempotência, configurações existentes, conflitos, atualização, desinstalação e rollback. O doctor confere integridade e registro; não chama o modelo.
-
-## Verificação nativa pelo usuário
-
-### Qual conjunto preciso verificar?
-
-Na raiz do código-fonte, compare duas prévias locais sem chamadas de modelo.
-
-```sh
-python tools/test_native_agents.py --all
-python tools/test_native_agents.py --all --include-packs
-```
-
-Leia `native_types`. A primeira prévia seleciona os 29 perfis centrais. A segunda seleciona os 39, incluindo dez opcionais. Ambas planejam por padrão um projeto descartável. Para examinar os perfis globais já instalados, consulte [validação global](GLOBAL-NATIVE-VALIDATION.md).
-
-A execução real usa uma conta autenticada e consome cota. Somente com autorização, acrescente `--run --out DIRETORIO_NOVO` a **um** dos dois comandos. Registre a revisão e o conjunto escolhido antes de iniciar. Compare a lista esperada com os resultados individuais, incluindo falhas e indisponibilidades. Não some tentativas incompletas.
-
-Para uma checagem manual pequena, abra uma conversa nova, peça uma tarefa delimitada e confira o papel executado, o resultado e os testes observados. Liste como não verificados os ambientes e integrações ausentes. O teste histórico da v2.1.0 para A00, IAM, G01 e G02 não qualifica a revisão atual.
-
-Sessões efêmeras tiveram limitação de delegação no cliente validado; prefira sessões normais para testes nativos. A escolha de especialistas é adaptativa e revisável pelo agente principal.
+A suíte deve conferir instalação isolada, repetição sem efeitos extras (idempotência), configurações existentes, conflitos, atualização, remoção e reversão. O último comando confere integridade e recibo sem chamar o modelo. O teste histórico de A00, IAM, G01 e G02 vale apenas para a revisão avaliada.

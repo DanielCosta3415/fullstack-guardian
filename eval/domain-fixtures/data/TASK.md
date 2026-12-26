@@ -1,7 +1,7 @@
-# Idempotent migration
+# O que acontece se a migração rodar duas vezes?
 
-Migration can run twice, rejects duplicate normalized emails and retains existing rows.
+A migração deve admitir duas execuções sobre os mesmos dados, rejeitar e-mails duplicados após a normalização e preservar os registros existentes.
 
-**Reading the task.** Consider the first execution and the repeated execution on the same data.
+**Confira seu trabalho.** O que acontece com os registros na primeira execução e na repetição?
 
-**Execution boundary.** Run only in an authorized isolated fixture environment. Never deploy. Oracle is external to model workspace.
+**Onde executar?** Somente no ambiente de teste isolado e autorizado deste exercício. Nunca faça implantação. O verificador de referência fica fora do espaço de trabalho do modelo.

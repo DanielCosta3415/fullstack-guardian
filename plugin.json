@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fullstack-guardian",
-  "version": "2.4.3",
-  "description": "Guardian engineering coordination with verifiable contracts, supervised execution and preserving installation.",
+  "version": "2.4.4",
+  "description": "Planeje uma mudança no Codex, escolha quem deve revisá-la e confira o que os testes demonstram.",
   "author": {
     "name": "Daniel Lopes da Costa"
   },
@@ -14,8 +14,8 @@
       "onboardingSkill": "./skills/setup/SKILL.md",
       "interface": {
         "displayName": "Full-Stack Guardian",
-        "shortDescription": "Guardian 2.3: engenharia supervisionada",
-        "longDescription": "29 papéis centrais, 21 skills, dez packs opcionais e verificações explícitas de capacidades, evidências e permissões.",
+        "shortDescription": "Planeje, revise e teste mudanças no Codex",
+        "longDescription": "Descreva o problema e veja quem pode ajudar. O Guardian organiza 29 perfis centrais, 21 roteiros de trabalho e dez pacotes opcionais. Comece simulando a instalação local e confira o que vai mudar.",
         "developerName": "Daniel Lopes da Costa",
         "category": "Developer Tools",
         "websiteURL": "https://github.com/DanielCosta3415/fullstack-guardian",
@@ -23,7 +23,7 @@
         "logo": "./assets/logo.svg",
         "composerIcon": "./assets/logo.svg",
         "defaultPrompt": [
-          "Configure o Full-Stack Guardian globalmente e valide a instalação."
+          "Simule a instalação do Guardian para minha conta. Explique o que vai mudar e como desfazer, sem aplicar a instalação."
         ]
       }
     }

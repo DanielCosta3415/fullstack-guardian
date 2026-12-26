@@ -3,14 +3,23 @@ name: production-readiness
 description: Avalie readiness de produção quando uma mudança exige implantação ou passagem por release gate.
 ---
 
-# production-readiness
+# Há evidência para liberar esta revisão?
 
-**Exemplo de uso.** Há evidência para liberar esta revisão?
+Imagine que a implantação começou e o tempo de resposta subiu. Que sinal faria a equipe parar? Como ela voltaria ao estado anterior?
 
-Uma resposta útil para esse exemplo inclui riscos residuais, sinais para interromper e parecer de prontidão. Adapte o exemplo ao escopo autorizado.
+## Antes do parecer
 
+1. Identifique a revisão e examine os testes, a segurança, a conformidade e os contratos correspondentes.
+2. Confira a capacidade disponível, as métricas e os alertas. Registre sinais de parada e riscos que continuam presentes.
+3. Verifique os dados, as migrações e os procedimentos de reversão e recuperação. Quando aplicável, exija evidência de um ensaio de recuperação.
 
-1. Verifique testes, segurança, compliance, contratos, capacidade, métricas, alertas, rollback e recuperação.
-2. Confirme dados e migrações; exija ensaios de recuperação quando aplicável.
-3. G02 emite READY/CONDITIONAL/BLOCKED/UNKNOWN com justificativas e pendências.
-4. A emissão não executa deployment e não substitui aprovações humanas.
+## Como ler o parecer de G02
+
+G02 deve justificar a decisão e listar as pendências.
+
+- `READY` — os critérios avaliados foram satisfeitos.
+- `CONDITIONAL` — há condições a cumprir.
+- `BLOCKED` — existe um impedimento.
+- `UNKNOWN` — faltam informações para decidir.
+
+O parecer não implanta a mudança nem substitui aprovações humanas.

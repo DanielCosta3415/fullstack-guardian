@@ -1,12 +1,14 @@
-# Browser interaction acceptance
+# O foco voltou ao lugar certo quando você fechou o diálogo?
 
-**O que testar em um navegador real?** Uma asserção no HTML não prova que o foco se move pelo teclado. Identifique o navegador, a interação e o resultado observado. Se faltar o ambiente, mantenha o teste como bloqueado e registre a prévia separadamente.
+<a id="browser-interaction-acceptance"></a>
 
-[Guia por função](GUIA.md)
+Abra o diálogo, remova o botão que o abriu e pressione Escape. Para onde vai o foco? Procurar um atributo no HTML não responde à pergunta. Observe o teclado no navegador e confira se o foco chega ao título que continua na página.
 
-`tools/guardian_browser_checks.py` executes only the fixed reviewed fixture under
-`eval/browser-fixtures/`. Candidate code and generated JavaScript are never inputs.
-The default is a non-executing preview. `--run --out NEW_DIRECTORY` is explicit:
+[Voltar ao guia por função](GUIA.md)
+
+## Como executar o teste?
+
+`tools/guardian_browser_checks.py` aceita apenas o cenário revisado em `eval/browser-fixtures/`. Código candidato e JavaScript gerado ficam de fora. A primeira linha mostra a prévia. Para executar, use a segunda com uma pasta nova. A terceira testa o próprio verificador.
 
 ```powershell
 python -B tools/guardian_browser_checks.py
@@ -14,47 +16,33 @@ python -B tools/guardian_browser_checks.py --run --out work/browser-checks-new
 python -B -m unittest tests.test_browser_checks -v
 ```
 
-### Windows 2.4.3
+### Windows 2.4.4
 
-From the extracted package or installed runtime, use `scripts\Guardian.cmd`
-for the 39-role preview or `scripts\Guardian.cmd -Browser` to run the trusted
-fixtures. The launcher locates PowerShell 7 in Program Files, on PATH or in
-the selected Codex desktop runtime. It needs Python 3.11+ on PATH, via the
-Python launcher or alongside the bundled PowerShell. It never sets execution
-policy. A denied script remains blocked. Use the Python commands above if
-the local policy does not permit scripts.
+No pacote extraído ou runtime instalado, escolha `scripts\Guardian.cmd` para a prévia dos 39 perfis ou `scripts\Guardian.cmd -Browser` para executar os cenários.
 
-The browser check looks for the paired Node and Playwright in the selected
-Codex WindowsApps package, then alongside the running packaged Python.
-The existing Codex cache layout and Node on PATH remain supported.
-No junction, fixed package version or hard-coded user directory is required.
-It does not install npm packages or browsers. Missing dependencies, launch failure,
-denied loopback, timeout, unknown checks and fixture errors stay blocked. The
-installed Chrome or Edge channel is used when present on Windows; otherwise the
-already installed bundled Chromium is required. Versions and dependency entry
-hashes are reported. Channel compatibility is observed for the recorded version,
-not guaranteed for arbitrary future releases.
+- O inicializador procura PowerShell 7 em Program Files, no PATH e no runtime selecionado do Codex Desktop. Precisa de Python 3.11+ no PATH, pelo inicializador Python ou junto do PowerShell integrado. Se a política bloquear scripts, mantenha a restrição e use os comandos Python permitidos.
 
-The driver starts an ephemeral **127.0.0.1-only HTTP server**, creates a new
-headless browser and nonpersistent context per variant, and intercepts requests
-outside that origin. It never accesses a personal browser profile or inherited
-storage. Browser background isolation is not guaranteed by page interception;
-this is not OS network isolation. The driver closes contexts/browser/server;
-the Python timeout terminates the subprocess tree using the existing Guardian
-runtime helper. The harness does not change global settings, permissions or
-trust, and cannot bypass an effective sandbox restriction.
+- A verificação procura Node e Playwright juntos no pacote WindowsApps selecionado do Codex e junto ao Python empacotado em execução. Também aceita o cache existente do Codex e Node no PATH. Dispensa junções, versões fixas do pacote e caminhos pessoais predefinidos.
 
-## Discriminating checks
+- No Windows, usa Chrome ou Edge instalado quando disponível. Na ausência desses canais, precisa do Chromium integrado já instalado. Confira as versões e os hashes dos pontos de entrada das dependências no relatório. A compatibilidade vale para a versão observada.
 
-One baseline and nine deliberately buggy implementations run the same ten
-assertions. Results include actual DOM values, focus sequence, accessibility
-snapshot, action counts, console exceptions and browser/Playwright versions.
-A mutant is rejected only when its exact expected failed-assertion set occurs;
-an import error, missing assertion, process failure or timeout never passes it.
+**O navegador não abriu?** O teste não instala pacotes npm nem navegadores. Registre como bloqueio qualquer dependência ausente, falha de inicialização, recusa de conexão local, tempo esgotado, verificação desconhecida ou erro no cenário.
 
-| Fixed variant | Required failed assertion(s) |
+### O que acontece durante a execução?
+
+O controlador abre um servidor HTTP temporário apenas em **127.0.0.1**. Cada variante usa navegador sem janela e contexto novo, sem perfil pessoal ou armazenamento herdado. A página intercepta pedidos fora da origem local. Tráfego de fundo do navegador e isolamento de rede do sistema operacional ficam fora dessa garantia.
+
+Ao terminar, o controlador fecha contextos, navegador e servidor. Em caso de tempo esgotado, o auxiliar Python encerra a árvore de subprocessos. Permanecem as configurações globais, permissões, confiança e restrições do sandbox.
+
+<a id="discriminating-checks"></a>
+
+## Como saber se o teste realmente detecta o erro?
+
+Aplique as mesmas dez verificações ao controle correto (`baseline`) e a nove versões com erros intencionais. Cada variante precisa produzir **exatamente** as falhas previstas. Se a importação falhar, o processo parar ou faltar uma verificação, você ainda não demonstrou o defeito.
+
+| Variante | Verificações que devem falhar |
 |---|---|
-| baseline | None |
+| baseline | Nenhuma |
 | double-submit | single_enter_and_click, composition_guard |
 | composition-unchecked | composition_guard |
 | error-clears | error_preserves_draft_focus |
@@ -65,47 +53,39 @@ an import error, missing assertion, process failure or timeout never passes it.
 | cache-unscoped | tenant_locale_cache_separated |
 | plural-wrong | plural_rtl_timezone |
 
-Double submission also doubles the legitimate Enter after composition ends; this
-is why that variant must fail both action-count assertions. The composition start
-and end are **synthetic DOM events**, combined with Playwright keyboard events.
-This observes the browser handler guard, not a real operating-system IME.
+Por exemplo, `double-submit` duplica também o Enter legítimo após a composição de texto. Por isso duas contagens precisam falhar. O início e o fim da composição são eventos sintéticos do DOM combinados com o teclado do Playwright. Para verificar um editor de método de entrada (IME) do sistema operacional, faça um teste específico.
 
-## Obligation mapping and limits
+Procure no relatório os valores do DOM (a página em execução), a ordem do foco, o retrato de acessibilidade, as contagens de ações, as exceções do console e as versões.
 
-| Audit items | Actual bounded evidence | Remaining scope |
-|---|---|---|
-| S05-P1 | Browser Enter/click counts, composition guard, retained draft/focus after error, stale-result rejection | OS IME and server effect/idempotency are separate |
-| S06-P1 | Observed focus, keyboard traversal, labeled invalid input, error association and accessibility snapshot | AT announcements, wider task/browser matrix and complete WCAG evaluation |
-| RB-S17-1 | Tab/Shift+Tab stay in open dialog, Escape closes and restores mounted heading after opener removal; faulty handlers fail by final focus | No screen reader run; general modal/inert behavior beyond this fixture not inferred |
-| RB-S17-2 | Old navigation response cannot overwrite new state or draft | Backend replay/commit-timeout/reauth/reconciliation are not tested here |
-| RC-09-EVAL, RC-09-DESIGN | Browser/version, keyboard sequence, focus log and ARIA snapshot retained; error and transition observations | No AT announcement timing or general assistive-technology conformity |
-| S04-P1 | DOM execution, tenant/locale/count cache-key separation and console errors | No application framework SSR/hydration or server cache claim |
-| S07-P1 | Actual Intl plural and timezone rendering plus RTL direction and tenant/locale separation | Fallback/pseudolocale/expansion and broader locale matrix remain open |
-| RB-S19-1, RB-S19-2 | Not covered | No load, SLO, pool, p99 or causal performance conclusion |
+<a id="obligation-mapping-and-limits"></a>
 
-WCAG-relevant mappings describe this fixture's observed behavior: keyboard
-interaction relates to [WCAG2.2 2.1.1](https://www.w3.org/TR/WCAG22/#keyboard),
-focus sequence to [2.4.3](https://www.w3.org/TR/WCAG22/#focus-order), and the
-identified error to [3.3.1](https://www.w3.org/TR/WCAG22/#error-identification).
-Neither a matching attribute nor an accessibility snapshot establishes complete
-conformance or real screen-reader output.
+## O que cada resultado permite afirmar?
 
-Implementation uses the official [Browser context lifecycle](https://playwright.dev/docs/api/class-browser),
-[keyboard API](https://playwright.dev/docs/api/class-keyboard) and
-[ARIA snapshot API](https://playwright.dev/docs/api/class-locator#locator-aria-snapshot).
+| Obrigação | O que observar | O que fica em aberto |
+| --- | --- | --- |
+| S05-P1 | Enter e clique, composição, rascunho e foco após erro, rejeição de resultado antigo | IME real e efeitos repetidos no servidor |
+| S06-P1 | Ordem de teclado, foco, rótulo, erro associado e retrato de acessibilidade | Anúncios assistivos, outros navegadores e conformidade WCAG completa |
+| RB-S17-1 | Tab e Shift+Tab ficam no diálogo. Escape fecha e leva o foco ao título ainda presente após remover o botão. Confira o foco final. | Leitor de tela e outros comportamentos modais ou inertes |
+| RB-S17-2 | Uma resposta antiga não sobrescreve novo estado nem rascunho | Repetição no servidor, tempo esgotado na gravação, reautenticação e reconciliação |
+| RC-09-EVAL, RC-09-DESIGN | Versão, teclado, foco, retrato ARIA, erros e transições | Tempo dos anúncios e compatibilidade assistiva geral |
+| S04-P1 | DOM, erros de console e chaves de cache por cliente, localidade e quantidade | Renderização no servidor, hidratação e cache real do servidor |
+| S07-P1 | Plural e fuso horário com Intl, direção da direita para a esquerda, separação por cliente e localidade | Idioma alternativo, pseudolocalidade, expansão e outras localidades |
+| RB-S19-1, RB-S19-2 | Sem cobertura | Carga, objetivo de serviço, pool, percentil 99 e causas de desempenho |
 
-## Recorded local development run
+Consulte os critérios WCAG 2.2 de [teclado 2.1.1](https://www.w3.org/TR/WCAG22/#keyboard), [ordem de foco 2.4.3](https://www.w3.org/TR/WCAG22/#focus-order) e [identificação de erro 3.3.1](https://www.w3.org/TR/WCAG22/#error-identification). Um atributo ou retrato ARIA não comprova o que um leitor de tela anuncia.
 
-On 2026-11-02, the default sandbox launched Chrome but denied HTTP loopback;
-`work/browser-checks-20261102-r1` preserves the blocked result. The reviewed
-execution in `r2` obtained loopback access and exposed the original expectation's
-omission of the double-submit effect after composition. The fixture was not
-weakened: the expected failure set now includes both causally affected checks.
-The fresh final `work/browser-checks-20261102-r3/report.json` completed with
-**Chrome156.0.8078.76 / Playwright1.62.1**, baseline plus all nine specific mutants
-accepted, and 100 assertion observations. All ten variants produced no JavaScript
-runtime exception or page request outside the fixture origin. AT and OS IME
-remain `NOT_VERIFIED`; no model or professional certification is inferred.
+No Playwright, veja [contextos](https://playwright.dev/docs/api/class-browser), [teclado](https://playwright.dev/docs/api/class-keyboard) e [retrato ARIA](https://playwright.dev/docs/api/class-locator#locator-aria-snapshot).
 
-Reports bind the harness and fixture bytes actually executed. A later source
-change requires a new run; old evidence is not relabelled as a new revision.
+<a id="recorded-local-development-run"></a>
+
+## Um exemplo histórico de diagnóstico
+
+Em 2 de novembro de 2026, três tentativas contaram histórias diferentes.
+
+1. Em `work/browser-checks-20261102-r1`, o sandbox abriu Chrome, mas bloqueou HTTP local.
+
+2. Em `r2`, a execução revisada com conexão local revelou a segunda falha de `double-submit` após a composição. A expectativa passou a exigir ambas.
+
+3. Em `work/browser-checks-20261102-r3/report.json`, Chrome 156.0.8078.76 e Playwright 1.62.1 registraram 100 observações. O controle e as nove variantes corresponderam ao esperado, sem exceção JavaScript nem pedido da página para fora da origem.
+
+Tecnologia assistiva e IME do sistema ficaram `NOT_VERIFIED`. O resultado não certifica modelos ou profissionais. O relatório identifica os bytes do cenário e do verificador. Se mudarem, execute outra vez.

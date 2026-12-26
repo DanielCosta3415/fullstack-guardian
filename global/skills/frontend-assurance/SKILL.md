@@ -3,14 +3,16 @@ name: frontend-assurance
 description: Valide alterações em interface web, UX, acessibilidade ou desempenho de navegador.
 ---
 
-# frontend-assurance
+# Consigo concluir o formulário usando só o teclado?
 
-**Exemplo de uso.** Consigo concluir o formulário usando só teclado?
+Escolha a jornada que você quer verificar. Se for um formulário, experimente o percurso abaixo. Para outros componentes, adapte as ações aos controles disponíveis.
 
-Uma resposta útil para esse exemplo inclui ordem de foco, nome acessível e erro percebido. Adapte o exemplo ao escopo autorizado.
+Comece na tela vazia. Siga o caminho até a confirmação e identifique cada componente que participa dele.
 
+- **Antes de enviar**, use Tab e Shift+Tab. O foco aparece, segue uma ordem útil e chega a todos os controles? Os rótulos dão nomes acessíveis aos campos?
+- **Durante o envio**, confira o estado de carregamento. A pessoa entende que a ação está em andamento?
+- **Se algo falhar**, confira onde fica o foco. A pessoa percebe o erro, consegue corrigi-lo e tentar novamente?
 
-1. Rastreie a jornada e os componentes afetados.
-2. Verifique estados vazios, carregando, erro, retry, foco, teclado, rotulagem e dispositivos suportados.
-3. Rode testes e medições disponíveis; não afirme conformidade WCAG nem Core Web Vitals sem testes pertinentes.
-4. Consulte S05/S06/S07/S17 conforme risco e superfície.
+Repita a jornada nos dispositivos suportados e execute os testes e medições disponíveis. Relate a etapa, o comportamento observado e a limitação. Não afirme conformidade com as diretrizes de acessibilidade WCAG ou com as métricas Core Web Vitals sem verificações pertinentes.
+
+Consulte S05, S06, S07 ou S17 conforme o risco e a parte da interface afetada.

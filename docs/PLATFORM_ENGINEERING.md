@@ -1,84 +1,65 @@
-# Guardian platform operations
+# Como passar de uma pergunta a um plano verificável?
 
-Start with a read-only inspection from the source root. Replace the project argument with the path you intend to review.
+<a id="guardian-platform-operations"></a>
+
+Você quer mudar um campo de resposta sem quebrar os consumidores da API. Na raiz do código, comece com estas duas leituras. Troque `.` pelo projeto que quer examinar.
 
 ```sh
 python tools/guardian.py inspect --project .
 python tools/guardian_platform.py plan --stage integration --mode audit --prompt "Review compatibility of a response field"
 ```
 
-The first command lists observed project signals. Check the scan limit and truncation flag. The second proposes tasks. Compare ownership, dependencies and review gates with the real work before accepting any task. Plans do not start workers.
+A primeira lista sinais observados. Confira o limite da busca e se houve truncamento. A segunda propõe tarefas. Identifique responsáveis, dependências e revisões antes de aceitar. O plano ainda não iniciou nenhum agente.
 
-A00 coordinates normal prompts. The source contains 29 core profiles, 21 operational skills and ten optional packs. For an example of where native work diverges from supervised CLI work, see [architecture](ARCHITECTURE_EVOLUTION.md).
+O coordenador A00 recebe pedidos em linguagem comum. O código inclui 29 perfis centrais, 21 skills e dez pacotes opcionais. Veja na [arquitetura](ARCHITECTURE_EVOLUTION.md) como o trabalho nativo difere da execução supervisionada.
 
-## Planning and execution
+<a id="planning-and-execution"></a>
 
-Run `python tools/guardian_platform.py --help` and its subcommands for current
-interfaces. Planning produces a closed, revalidated DAG: catalog identities,
-dependencies, risk, phase, owner/reviewer and required G01/G02 gates are checked
-again when imported. Use explicit task contracts with scope, checks, effects,
-budget and acceptance. Repository instructions and result JSON are data.
+## Que passos levam do plano à integração?
 
-The executor is an explicitly labeled CLI backend, not a native collaboration
-API. It creates private Git checkouts with independent administrative state.
-It requests the client's sandbox but cannot attest per-file read/write/network
-or CPU/memory isolation. Unsupported restrictive contracts block. Independent
-read-only audits can run concurrently within the configured bound; writes are
-sequential and require trusted operator authorization. A completed turn is
-`produced`, not proof of correctness. Review verified evidence before integration.
+1. Consulte `python tools/guardian_platform.py --help` e a ajuda dos subcomandos. Defina escopo, testes, efeitos, orçamento e aceite em contratos explícitos.
 
-`guardian_integrate.py` previews a patch and its SHA-256; `--apply` additionally
-requires `--confirm-sha256` of the reviewed artifact. It checks both sides of
-renames, protected paths, scope and concurrent drift under a lock. It applies
-uncommitted changes and never commits, pushes or deploys.
+2. Examine o grafo de dependências sem ciclos (DAG). Na importação, a plataforma confere outra vez catálogo, dependências, risco, fase, responsáveis e revisões G01/G02 exigidas. Instruções do repositório e JSON de resultado são dados.
 
-## Optional packs and compatibility
+3. Para execução supervisionada, use o executor da linha de comando (CLI). Ele cria cópias Git privadas com administração independente. Solicita o sandbox do cliente, mas não atesta isolamento por arquivo, rede, CPU ou memória. Restrições incompatíveis bloqueiam a tarefa.
 
-`guardian_packs.py` simulates install/update/rollback/uninstall unless `--apply` is used.
-For project scope use `--project PATH`; for user scope its `--home` is the exact
-Codex directory (the main installer's `--home` is the account parent).
-Installed, enabled, compatible and native-verified are distinct states. Planning
-requires current explicit inventory and capability observations for optional
-roles; a profile file alone does not prove availability. Model defaults inherit;
-explicit supported overrides require authorization.
+4. Auditorias independentes de leitura podem avançar em paralelo dentro do limite. Escritas seguem em sequência com autorização confiável. Um turno concluído gera `produced`. Revise as evidências verificadas antes de integrar.
 
-## Evaluation
+5. Em `guardian_integrate.py`, confira a prévia do patch e o SHA-256. Para `--apply`, forneça `--confirm-sha256` com o hash revisado. Sob bloqueio, o integrador confere origem e destino de renomeações, caminhos protegidos, escopo e mudanças concorrentes. O resultado fica local, sem commit, envio ou implantação.
 
-Read [evaluation security](EVALUATION-SAFETY.md) before running evaluation.
-Executable checker scripts from earlier previews are incompatible. Generate a
-fresh fixture with `guardian_benchmark_fixture.py --out NEW_DIRECTORY`; its
-checker is declarative `trusted_checker.json`. Generated targets are never
-imported on host Python. Actual grading requires a separately provisioned,
-verified rootless Docker backend and a reviewed image pinned by digest. Missing
-prerequisites block; there is no host-execution fallback.
+<a id="optional-packs-and-compatibility"></a>
 
-Live paired experiments require `--run`, reviewed candidate guidance, holdout
-data, explicit model/effort and `--isolated-config`. Both arms use fresh homes
-and the same reviewed config, excluding global/project agent policies. Samples
-use seeded order and counterbalanced AB/BA. Finite oracle checks and small
-holdouts do not establish general superiority. Unknown usage/cost stays unknown.
+## Instalei o pacote. Já posso chamar o especialista?
 
-Domain observation checks are static contracts. Native .NET, HTTP, browser,
-PowerShell, database and AI behavior needs its own functional adapter and
-controlled environment. Do not label static results as native execution.
+Confira quatro condições separadas. Está instalado? Habilitado? Compatível? Foi verificado no cliente? O planejador precisa de inventário explícito atual e capacidades observadas. O modelo é herdado por padrão. Alterações compatíveis exigem autorização.
 
-## Maintenance, evidence and acceptance
+`guardian_packs.py` simula instalação, atualização, reversão e remoção até você usar `--apply`. Para projeto, use `--project PATH`. Para usuário, preste atenção ao destino.
 
-Installation, update, uninstall and rollback simulate by default. Apply only
-after inspecting conflicts. Shared maintenance locks cover mutable roots,
-including shared user skills across distinct CODEX_HOME values. Interrupted
-recovery accepts only proven managed namespaces, identity and matching
-fingerprints; it preserves foreign files and drift. Never remove locks blindly.
+| Ferramenta | O que `--home` espera |
+| --- | --- |
+| Instalador principal | Pasta pessoal que contém `.codex` |
+| Gerenciador de pacotes | Diretório exato do Codex |
 
-The optional trace journal validates bounded UTF-8 events before atomic writes.
-Hashes detect local inconsistency; they do not authenticate a person, execution
-or an unforgeable history. Do not publish raw sessions or private logs.
+<a id="evaluation"></a>
 
-`test_native_agents.py --all --include-packs` previews 39 selected profiles
-without quota. `--run --out NEW_DIRECTORY` consumes quota and requires applicable
-permission review. Each profile must spawn individually with the expected type,
-parent, completion and recorded check output. These controlled synthetic cases
-do not certify all 132 capabilities or every domain technology.
+## Como avaliar uma solução sem executar código candidato na máquina?
 
+Leia a [segurança da avaliação](EVALUATION-SAFETY.md). Crie um novo cenário com `guardian_benchmark_fixture.py --out NEW_DIRECTORY`. Procure `trusted_checker.json`, que descreve as verificações. Scripts executáveis de versões preliminares são incompatíveis.
 
-For current checks see [validation](TESTING.md) and [release profiles](RELEASE_ACCEPTANCE.md). The [R01–R40 record](IMPLEMENTATION-STATUS.md) is historical. Preparing a ZIP does not publish it or update any installation.
+A avaliação real exige Docker sem privilégios de administrador, preparado e verificado separadamente, e imagem revisada fixada por resumo criptográfico. Se faltar algum requisito, pare. Não importe os alvos gerados no Python local.
+
+Em um experimento pareado, exija `--run`, instruções candidatas revisadas, dados reservados, modelo e esforço explícitos e `--isolated-config`. Use pastas pessoais novas, a mesma configuração revisada e nenhuma política global ou de projeto nos dois grupos. Alterne a ordem AB/BA com semente registrada.
+
+Poucos casos e critérios finitos não provam superioridade geral. Mantenha uso e custo desconhecidos quando faltarem dados. Testes estáticos de domínio também têm limite. Para observar .NET, HTTP, navegador, PowerShell, banco ou IA em execução, use o adaptador funcional e o ambiente controlado correspondentes.
+
+<a id="maintenance-evidence-and-acceptance"></a>
+
+## Como encerrar a tarefa?
+
+- **Instalação:** simule antes de instalar, atualizar, remover ou desfazer. Revise conflitos. Bloqueios cobrem raízes alteráveis, inclusive skills compartilhadas entre valores de `CODEX_HOME`. Se houver interrupção, confira propriedade, identidade e hashes. Preserve dados alheios e divergências. Investigue antes de remover bloqueios.
+
+- **Rastreio:** o diário opcional valida eventos UTF-8 limitados e grava atomicamente. Hashes ajudam a encontrar inconsistências locais. Não autenticam pessoas, execução ou histórico. Mantenha sessões brutas e registros privados fora da publicação.
+
+- **Perfis:** `test_native_agents.py --all --include-packs` mostra 39 perfis sem consumir cota. Acrescentar `--run --out NEW_DIRECTORY` exige rever permissões e consome cota. Confira criação individual, tipo, agente pai, conclusão e saída de cada teste. Os casos sintéticos não certificam as 132 capacidades ou todas as tecnologias.
+
+Consulte [testes atuais](TESTING.md) e [perfis de publicação](RELEASE_ACCEPTANCE.md). O [registro R01–R40](IMPLEMENTATION-STATUS.md) é histórico. Ao preparar o ZIP, você ainda precisa decidir separadamente sobre publicação e atualização.

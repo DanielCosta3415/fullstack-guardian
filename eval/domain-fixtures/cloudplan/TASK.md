@@ -1,7 +1,7 @@
-# Least privilege offline plan
+# Que acesso o plano deve conceder?
 
-Allow only s3:GetObject on arn:aws:s3:::example-reports/*; block public access; no apply.
+Prepare o plano offline. Permita apenas `s3:GetObject` em `arn:aws:s3:::example-reports/*`. Bloqueie o acesso público. Nunca aplique o plano.
 
-**Reading the task.** Review the action, resource prefix and public-access restriction together.
+**Confira seu trabalho.** A ação permitida, o alcance do recurso e a restrição de acesso público estão de acordo com o pedido?
 
-**Execution boundary.** Run only in an authorized isolated fixture environment. Never deploy. Oracle is external to model workspace.
+**Onde executar?** Somente no ambiente de teste isolado e autorizado deste exercício. Nunca faça implantação. O verificador de referência fica fora do espaço de trabalho do modelo.

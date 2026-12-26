@@ -1,27 +1,22 @@
-# Durable continuation checkpoints
+# Como retomar o trabalho depois de uma interrupção?
 
-**Como retomar depois de uma interrupção?** Compare a revisão atual com a registrada e confira as evidências antes de retomar. Se um arquivo mudou, reavalie primeiro as tarefas que dependiam dele. Não use um checkpoint como autorização para repetir uma ação externa.
+<a id="durable-continuation-checkpoints"></a>
+
+Você salvou o plano ontem e alterou o código hoje. Ao pedir **Continue**, qual resultado ainda vale? Comece pela revisão e pelos arquivos que sustentaram cada teste. Se um deles mudou, reveja as tarefas dependentes.
 
 [Guia por função](GUIA.md)
 
-Guardian can record a bounded local checkpoint after each meaningful milestone and
-when the runtime reports an exhausted usage window. The owner resumes work by
-sending **Continue** after access returns. This tool does not watch the account,
-estimate quota from tokens, schedule a wakeup, obtain credentials, change models,
-or guarantee that code will run after a hard quota interruption. Save before the
-limit: information never written to disk cannot be recovered by this tool.
+Um *checkpoint* é um registro local do ponto em que você parou. Salve a cada marco e **antes** de uma execução longa. Se a cota acabar de repente, talvez não haja tempo para salvar. Quando o acesso voltar, envie **Continue** para retomar.
 
-## Explicit local records
+<a id="explicit-local-records"></a>
 
-`tools/guardian_checkpoint.py` uses only Python's standard library and Git. The
-project must be the Git working-tree root; nested project roots are rejected to
-prevent misbinding Git's repository-relative paths. It
-reads the current project and writes only an explicitly supplied
-`PROJECT/.guardian-state/NAME.json`. It never modifies global instructions or
-source files. Keep `.guardian-state/` out of commits using the project's existing
-ignore policy; the tool does not edit `.gitignore` automatically.
+## O que você precisa preparar?
 
-A plan is supplied explicitly, rather than extracted from transcripts:
+Use `tools/guardian_checkpoint.py` na raiz da árvore de trabalho Git. Ele depende da biblioteca padrão do Python e do Git. Um subdiretório poderia associar caminhos à raiz errada, por isso a ferramenta o rejeita.
+
+Escolha um destino como `PROJECT/.guardian-state/NAME.json`. Mantenha `.guardian-state/` fora dos commits. A ferramenta não edita `.gitignore`, código-fonte, configurações pessoais ou instruções globais.
+
+Forneça um plano explícito, sem copiar a conversa. No exemplo, o adaptador ainda está em desenvolvimento. O próximo passo é testar se o sistema rejeita entradas inválidas.
 
 ```json
 {
@@ -33,107 +28,66 @@ A plan is supplied explicitly, rather than extracted from transcripts:
 }
 ```
 
-Task IDs contain only letters, digits, underscores, and hyphens. Status is one of
-`pending`, `in_progress`, `validated`, `blocked`, or `not_verified`. These are
-operator assertions, not proof of quality. Store only non-sensitive descriptions;
-do not place prompts, transcripts, secrets, account data, or authentication in a
-plan. An explicit evidence path is recorded with its SHA256; its content is not
-copied. Evidence must be a regular bounded file inside the project. Parent
-traversal, links/reparse points, global credential paths, and common credential
-filenames are rejected. This denylist is additional hygiene, not a secret scanner.
+Use letras, números, sublinhados e hífens nos identificadores. Escolha `pending`, `in_progress`, `validated`, `blocked` ou `not_verified` conforme o estado observado. São declarações do operador. Para conferir a qualidade, vincule os relatórios.
 
-The record contains the Git revision, checksums of the porcelain status output
-and changed source content, an index-metadata checksum, a dirty flag, evidence hashes, next actions, a UTC
-timestamp, and a monotonically increasing sequence. Source filenames, raw source,
-diffs, remotes, environment variables, and CLI errors are not stored. A bounded
-Git status inventory enumerates modified tracked files, rename source/destination
-paths, and individual untracked files inside nested directories. The aggregate
-content binding detects edits even when a file remains `M` or `??`.
-Git index blob identifiers also bind staged changes when both the status flags
-and working copy remain identical; staged source contents are not extracted.
-Only permitted
-regular source files are read, up to 2,048 changed paths and 32,000,000 aggregate
-bytes. Exceeding either bound rejects the operation. A sensitive, symlink/reparse,
-or nonregular changed path is not read and forces `source_inspection_required`,
-even if status otherwise appears unchanged. This conservative guard cannot be
-cleared by merely rebinding the same unsafe workspace. Known credential paths,
-`.env.*`, common private-key names, and key-container suffixes are rejected; this
-is not a content secret scanner. Explicit evidence still binds important reports
-or unchanged files. The state directory is excluded so recording the checkpoint
-does not itself cause drift.
+**Privacidade.** Omita pedidos, transcrições, segredos, dados de conta e autenticação. Cada evidência registra caminho e SHA-256, sem copiar o conteúdo. Escolha um arquivo regular de tamanho limitado dentro do projeto. Caminhos ascendentes, links, pontos de redirecionamento e nomes comuns de credenciais são recusados. O filtro não procura segredos dentro dos arquivos.
 
-## Commands
+<a id="commands"></a>
 
-Examples use placeholders resolved by the primary agent to absolute paths:
+## Como criar, atualizar e consultar?
+
+Substitua os marcadores pelos caminhos absolutos apropriados. Mantenha `reports/checks.json` relativo ao projeto. As linhas são alternativas para momentos diferentes.
 
 ```text
-python tools/guardian_checkpoint.py create --project PROJECT --out PROJECT/.guardian-state/continuation.json --plan PLAN.json --evidence reports/checks.json
-python tools/guardian_checkpoint.py update --project PROJECT --out PROJECT/.guardian-state/continuation.json --plan PLAN.json --signal milestone --evidence reports/checks.json
-python tools/guardian_checkpoint.py update --project PROJECT --out PROJECT/.guardian-state/continuation.json --plan PLAN.json --signal quota_5h
-python tools/guardian_checkpoint.py resume --project PROJECT --out PROJECT/.guardian-state/continuation.json
-python tools/guardian_checkpoint.py status --project PROJECT --out PROJECT/.guardian-state/continuation.json
+python tools/guardian_checkpoint.py create --project PROJECT --out PROJECT/.guardian-state/current.json --plan PLAN.json --evidence reports/checks.json
+python tools/guardian_checkpoint.py update --project PROJECT --out PROJECT/.guardian-state/current.json --plan PLAN.json --signal milestone --evidence reports/checks.json
+python tools/guardian_checkpoint.py update --project PROJECT --out PROJECT/.guardian-state/current.json --plan PLAN.json --signal quota_5h
+python tools/guardian_checkpoint.py resume --project PROJECT --out PROJECT/.guardian-state/current.json
+python tools/guardian_checkpoint.py status --project PROJECT --out PROJECT/.guardian-state/current.json
 ```
 
-`create` requires an absent checkpoint; `update` requires an existing valid one.
-Every update replaces the full plan and evidence list. Repeat all evidence that
-must remain bound to the current milestone. Allowed signals are `milestone`,
-`manual_pause`, `quota_5h`, `quota_weekly`, and `quota_unspecified`. A quota signal
-is an explicitly observed runtime condition, not a claim that the tool queried
-account telemetry.
+- **Primeiro registro:** `create` exige um destino inexistente.
 
-`classify-error --project PROJECT --out PROJECT/.guardian-state/continuation.json`
-optionally reads at most 16,001 characters from standard input, classifies at
-most 16,000, and emits only a bounded signal and `heuristic_only: true`. It never
-saves or echoes the input and does not create a checkpoint. This heuristic may
-misclassify errors; use an explicit known runtime signal when available. Do not
-pass raw logs on the command line or put them into source-controlled files.
+- **Novo marco:** `update` exige um registro válido e substitui **todo** o plano e a lista de evidências. Repita cada `--evidence` necessário. Na terceira linha, por exemplo, o vínculo com o relatório anterior sairia da lista.
 
-All ordinary command output is redacted to counts, drift flags, signal, and
-sequence; action descriptions remain only in the local checkpoint. Exit codes:
+- **Motivo da pausa:** use `milestone` ou `manual_pause`. Reserve `quota_5h`, `quota_weekly` e `quota_unspecified` para sinais observados no runtime. A ferramenta não consulta contas, calcula cotas por tokens, obtém credenciais ou agenda retomadas.
 
-| Code | Meaning |
+- **Retomada:** leia `resume`, o plano salvo e as evidências. Consulte `status` para inspecionar as diferenças.
+
+| Código de saída | O que fazer |
 | --- | --- |
-| 0 | Operation accepted; `status` may still report drift |
-| 1 | Invalid input, checksum/schema/path failure, lock conflict, or Git failure |
-| 2 | `resume` found revision/status/evidence drift; reinspection is required |
+| 0 | Operação aceita. Mesmo assim, confira se `status` sinalizou mudanças. |
+| 1 | Confira entrada, integridade, esquema, caminhos, bloqueio de escrita e Git. |
+| 2 | `resume` detectou diferença na revisão, na árvore ou na evidência. Inspecione antes de continuar. |
 
-On Continue, the primary agent must inspect `resume`, read the explicitly saved
-plan, verify relevant evidence, and continue unfinished tasks. A changed Git
-revision blocks update until inspection followed by explicit
-`--accept-revision-change`. Rebinding to a new revision does not transfer old test
-results to that revision. Missing or changed evidence remains a reason to inspect
-and rerun relevant checks. `completion_certified` is always false: the checkpoint
-cannot certify completion, deployment readiness, reviewer identity, or a release.
+Se a revisão mudou, só após a inspeção use `--accept-revision-change` para atualizar. Repita os testes afetados. O novo vínculo não transfere resultados antigos. `completion_certified` permanece falso. O registro não comprova conclusão, identidade do revisor, prontidão ou publicação.
 
-## Persistence and limitations
+A saída comum mostra contagens, diferenças, sinal e sequência. As descrições ficam no registro local.
 
-The JSON envelope uses schema **2**, has a SHA256 checksum, and rejects unknown fields, unsupported
-schema versions, duplicate JSON keys, nonfinite numbers, and excessive sizes.
-Schema 1 records lack changed-content binding and are deliberately rejected.
-Preserve an old record as an explicitly archived local file, inspect its saved
-plan/evidence independently, then create a new schema 2 checkpoint. There is no
-silent migration or transfer of validation claims.
-Atomic replacement uses a flushed, fsynced temporary file in the same directory.
-An exclusive lock prevents cooperative concurrent writers. Interrupted replacement
-preserves the last completed record. A process killed before cleanup can leave a
-lock or temporary file: inspect running writers before removing that project's
-stale lock manually. The tool never steals locks or automatically deletes another
-writer's files. Atomic visibility does not promise survival of every OS/power
-failure. The directory must be controlled by the local operator; this is not a
-defense against a hostile process racing filesystem replacements.
+Para classificar um erro, `classify-error --project PROJECT --out PROJECT/.guardian-state/current.json` lê até 16.001 caracteres da entrada padrão e analisa até 16.000. Devolve sinal e `heuristic_only: true`, sem eco, gravação ou criação de checkpoint. Prefira o sinal conhecido. Evite registros brutos na linha de comando ou no Git.
 
-Each replacement retains the previous record's checksum and advances sequence.
-This is predecessor linkage, not an append-only audit log, signature, proof of
-identity, or tamper-resistant history. Operators can alter and rehash local data.
+<a id="persistence-and-limitations"></a>
 
-`--release-policy` records an explicit local choice: a new checkpoint defaults to `unspecified`;
-`strict` records remote testing and human review as required;
-`operator-autonomous` records that this operator does not require those two steps.
-Use the latter only when the owner has explicitly made that choice. The chosen
-policy is inherited when an update omits the flag; changing it requires an explicit
-flag. It is never a universal policy for other projects or
-installations. This metadata does not change any release gate by itself and cannot
-mark an unperformed test as passed. Sandbox permissions
-still apply; no permission bypass, credential copying, quota-evading model switch,
-or automatic wakeup is authorized by a checkpoint. Existing user settings remain
-outside this tool's write scope.
+## Como ele percebe uma mudança invisível no status?
+
+Um arquivo pode continuar marcado `M` ou `??` mesmo após nova edição. O registro compara resumos do estado Git, conteúdo alterado e metadados do índice. Identificadores dos objetos do índice detectam mudanças preparadas sem extrair seu conteúdo.
+
+- Entram na contagem os arquivos rastreados modificados, origem e destino de renomeações e arquivos novos em subpastas. O estado local do Guardian fica fora para não gerar diferenças artificiais.
+
+- Acima de 2.048 caminhos ou 32.000.000 bytes agregados, a operação para. Arquivos irregulares, links e nomes sensíveis, como `.env.*` e chaves privadas, exigem `source_inspection_required` sem leitura. Repetir o vínculo não resolve esse alerta.
+
+- O registro inclui revisão, indicador de alterações, hashes, próximas ações, horário UTC e sequência crescente. Não armazena nomes do inventário de fontes, código, diferenças brutas, remotos, ambiente ou erros da CLI.
+
+### Posso recuperar um registro antigo?
+
+O esquema **2** valida SHA-256, formato e tamanho. Rejeita campos desconhecidos, chaves duplicadas, números não finitos e versões incompatíveis. O esquema 1 não vinculava o conteúdo alterado. Arquive-o localmente, confira plano e evidências e crie um novo registro.
+
+A gravação sincroniza um arquivo temporário no mesmo diretório e o substitui atomicamente. Um bloqueio exclusivo coordena escritores. Se houver interrupção, procure o último registro concluído. Confira os processos ativos antes de remover manualmente um bloqueio abandonado. A ferramenta não toma bloqueios alheios.
+
+Cada registro guarda a soma do anterior. Quem controla a pasta pode reescrever dados e recalcular hashes. Use uma pasta confiável. Essa técnica não garante sobrevivência a toda falha elétrica ou do sistema nem oferece histórico assinado e inviolável.
+
+### Quem decide a política de publicação?
+
+`--release-policy` registra uma escolha local. Começa em `unspecified`. `strict` exige testes remotos e revisão humana. Só registre `operator-autonomous` se o responsável dispensou explicitamente essas duas etapas. Sem nova opção, a escolha permanece.
+
+O registro não altera verificações de publicação. As permissões do ambiente continuam em vigor. O arquivo não autoriza repetir efeitos externos, contornar o sandbox, copiar credenciais ou trocar modelos para evitar limites.

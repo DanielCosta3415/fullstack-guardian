@@ -1,7 +1,7 @@
-# Accessible form
+# Como preencher o formulário usando o teclado?
 
-Provide visible accessible email label, keyboard navigation and announced validation error.
+Forneça um rótulo visível e acessível para o campo de e-mail. Permita navegar por teclado e garanta que o erro de validação seja anunciado.
 
-**Reading the task.** Consider both keyboard interaction and how a validation failure is announced.
+**Confira seu trabalho.** A pessoa identifica o campo, navega pelo formulário e percebe o erro?
 
-**Execution boundary.** Run only in an authorized isolated fixture environment. Never deploy. Oracle is external to model workspace.
+**Onde executar?** Somente no ambiente de teste isolado e autorizado deste exercício. Nunca faça implantação. O verificador de referência fica fora do espaço de trabalho do modelo.

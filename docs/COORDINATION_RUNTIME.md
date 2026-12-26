@@ -1,122 +1,80 @@
-# Evidence-bound coordination
+# O teste foi feito no arquivo que você recebeu?
 
-**Posso aceitar o trabalho de outro agente?** Imagine que o autor testou o arquivo A e entregou o arquivo B. Compare a revisão e o hash do artefato recebido com as observações exigidas pelo supervisor. Em caso de divergência, peça nova verificação do arquivo B antes de integrar.
+<a id="evidence-bound-coordination"></a>
+
+Alguém testou A e entregou B. Antes de integrar, compare revisão, hash e verificações exigidas. Se houver diferença, peça um novo teste sobre B.
 
 [Guia por função](GUIA.md)
 
-The principal interprets the user's request before the deterministic router. The
-router proposes candidates; it never proves semantic understanding or starts an
-agent. All tools below are optional, data-only, stdlib-only local adapters. They
-do not intercept every Codex Desktop delegation and do not install global hooks.
+O coordenador interpreta o pedido antes de consultar o roteador. O roteador sugere perfis. Cabe ao coordenador decidir e delegar. Os adaptadores opcionais deste guia processam dados locais com a biblioteca padrão do Python. O instalador os copia para o runtime. Usá-los não instala hooks globais, muda configurações ou intercepta todas as delegações do Desktop.
 
-## Native handoff intake (M07)
+<a id="native-handoff-intake-m07"></a>
 
-`python tools/guardian_handoff.py inspect --project PROJECT --handoff HANDOFF.json
---context SUPERVISOR.json` reads a producer envelope and a separately supplied
-supervisor context. The context contains exactly `run`, `task`,
-`expected_producer`, `expected_consumer`, `revision`, `contract_sha256`,
-`obligations`, `required_checks`, `observations`. The supervisor fixes the
-required check set (id/artifact_sha256/obligations) independently before intake;
-the producer cannot omit a failed functional check and substitute lint. Use a synthetic `run` label,
-never an account identifier or raw native-session token. The supervisor must
-retain any necessary native correlation privately; a matching label does not
-authenticate a session. The envelope fields are documented by `FIELDS` and
-`validate_handoff` in the module. Example producer envelope:
+## M07 · Como conferir uma entrega antes do aceite?
+
+Peça ao produtor um registro como o exemplo. Confira `FIELDS` e `validate_handoff` em `tools/guardian_handoff.py` para o formato exato. Os marcadores entre sinais de menor e maior representam valores que você precisa preencher.
 
 ```json
 {"schema_version":1,"run":"synthetic-run","task":"fix","revision":"<40-or-64-lowercase-hex>","contract_sha256":"<64-hex>","producer":"S08","consumer":"G01","obligations":["fix"],"artifacts":[{"path":"src/service.py","sha256":"<64-hex>","obligations":["fix"]}],"checks":[{"id":"regression","artifact_sha256":"<same-artifact-digest>","obligations":["fix"]}],"unknowns":[],"status":"produced"}
 ```
 
-Each observed check contains exactly `id`, `run`, `task`, `revision`, `artifact_sha256`,
-`passed` (boolean), `observer` (different from producer). The supervisor supplies
-actual observed checks, not a copy of producer claims. File bytes, context,
-obligation coverage and check correlation are rechecked on every inspection.
-Missing evidence remains `produced`. Blocking unknowns prevent acceptance; put
-informational residual limitations in the task report, not an empty fabricated
-check. A producer cannot claim `verified` or accept its own handoff.
+Prepare o contexto do supervisor **separadamente**. Ele tem exatamente estes campos.
 
-`consume` adds `--consumer G01 --decision accept --reason checks-reviewed` (or
-`reject`). The designated distinct consumer must inspect adequacy and invoke
-the decision. Accepted is not integrated, authorized, or cryptographically
-authenticated. Reinspect immediately before downstream use: persisted receipts
-cannot prevent later artifact changes. `invalidated_tasks` computes transitive
-revocation over an acyclic dependency graph, retaining independent tasks.
+| Grupo | Campos e finalidade |
+| --- | --- |
+| Identificação | `run`, `task`, `revision`, `contract_sha256` vinculam execução, tarefa, revisão e contrato. |
+| Responsáveis | `expected_producer` e `expected_consumer` identificam quem entrega e quem recebe. |
+| Escopo | `obligations` e `required_checks` fixam antecipadamente o trabalho exigido. Cada teste traz `id`, `artifact_sha256` e `obligations`. |
+| Evidência | `observations` reúne resultados realmente observados, separados das declarações do produtor. |
 
-## Proportional autonomy (M08)
+Em `run` use um rótulo sintético. Deixe identificadores de conta e tokens de sessão fora dos arquivos. Guarde correlações nativas necessárias em privado. Um rótulo igual não autentica a sessão.
 
-`guardian_policy.assess_action` separates domain consequence, action effect,
-existing in-process supervisor `Grant`, actual permission observation and
-evidence confidence. A high-risk authorized read continues with independent
-review; it does not demand a new approval solely for the word security. A new
-production, privileged, external or dependency-install effect requires actual
-authority, and no action can override Codex permissions. Unknown effective
-permission blocks a dependent mutation/check. A Python boolean is a supervisor
-observation, not proof of OS isolation. Imported JSON cannot create a Grant.
+Cada observação contém exatamente `id`, `run`, `task`, `revision`, `artifact_sha256`, `passed` (booleano) e `observer` (distinto do produtor). Se o teste funcional falhou, passar no analisador de estilo não o substitui.
 
-Plans in audit/explore modes explicitly describe reads. Build/remediation plans
-remain proposals with unassigned scope and no execution authorization. Budgets
-may be refined by the principal within the user's existing scope; mandatory
-gates and uncovered obligations must never be silently dropped.
+Execute `python tools/guardian_handoff.py inspect --project PROJECT --handoff HANDOFF.json --context SUPERVISOR.json`. A inspeção revê bytes, contexto, cobertura e vínculos de cada teste.
 
-## Client observations (M09)
+- **Falta evidência?** Mantenha `produced`. Pendências bloqueantes impedem aceite. Descreva limitações informativas no relatório, sem inventar um teste vazio.
 
-`guardian_capabilities.runtime_context` binds client/version/OS, native role
-names and observed profile hashes, exposed tool IDs and effective configuration
-digest. The caller must use the current session inventory. Installed files and
-declared tool needs alone do not establish availability. `bind_observation`
-records short-lived feature evidence (default one hour, maximum one day).
-`require_runtime_dependencies` refuses a changed context, expired/future record,
-absent role/tool or unknown required feature. Conservatively refresh observations
-after any profile digest change, including a display-only edit; the stable role
-identity and permissions do not change merely because its presentation changes.
+- **Tudo confere?** O consumidor designado avalia a adequação. Para decidir, substitui `inspect` por `consume` e acrescenta `--consumer G01 --decision accept --reason checks-reviewed`, ou escolhe `reject` com motivo. O produtor não se declara `verified` nem aceita a própria entrega.
 
-The CLI can bind `--context CONTEXT.json --observations FEATURES.json`; check a
-saved bound observation using the same flags plus `--check-bound`, optional
-`--require-role`, `--require-tool`, `--require-feature`. stdout is a report; save
-it only in a reviewed local evidence directory. `--probe` by itself only reads
-the CLI version. No model is invoked and credentials are not inspected.
+- **Vai usar o resultado?** Inspecione novamente. O aceite não integra, autoriza nem autentica criptograficamente. Se uma entrega mudar, `invalidated_tasks` propaga a revogação aos dependentes no grafo sem ciclos, preservando tarefas independentes.
 
-Legacy version-only reports remain compatible diagnostic views and are not
-fresh runtime dependency evidence. For a dependency on a restriction, use the
-bound check at the execution boundary; an `unsupported`/`unknown` capability
-blocks that action. Never enable a TOML restriction flag from a version guess.
-Codex profiles inherit parent permissions; supported feature reductions must
-be verified in the actual client. See [official OpenAI subagent documentation](https://learn.chatgpt.com/docs/agent-configuration/subagents)
-(consulted 2026-11-02). Guardian adds no OS isolation or permission bypass.
+<a id="proportional-autonomy-m08"></a>
 
-`guardian_platform.py preflight --plan PLAN.json --observation BOUND.json
---context CURRENT.json --tool-bindings BINDINGS.json` checks every proposed
-task's required professional/task tools and actual native role/profile digest
-against the current canonical catalog and bound observation. Bindings map abstract
-tool capabilities to lists of current tool IDs. Restriction features (including
-filesystem/network isolation) are checked as features, so binding them to a shell
-cannot waive an unknown restriction. A missing/stale role, unknown spawn or missing tool blocks its dependent task;
-unaffected tasks retain their own disposition. The principal invokes this before
-native delegation when using machine-readable plans. A passing dependency check
-does not authorize execution or attest tool correctness/isolation.
+## M08 · Preciso pedir nova autorização?
 
-## Small teams and useful metrics (M10)
+Considere uma leitura sensível já autorizada. Mantenha a revisão independente e prossiga dentro do escopo. Uma nova gravação em produção, ação privilegiada ou externa ou instalação de dependência exige autoridade efetiva para esse efeito.
 
-`python tools/guardian_coordination.py team --input TEAM.json` accepts exactly
-`obligations`, `candidates`, `mandatory_roles`, `max_agents`. Candidates contain
-`id`, `covers` and actual `available` boolean. A deterministic set-cover
-heuristic with redundancy pruning keeps mandatory gates, reports uncovered
-obligations and refuses budget overflow. The principal must adjudicate semantics;
-this is neither global optimization nor proof that the smallest team is best.
+`guardian_policy.assess_action` distingue consequência no domínio, efeito da ação, `Grant` do supervisor no processo, permissões observadas e confiança nas evidências. JSON importado não cria um `Grant`. Uma permissão desconhecida bloqueia a alteração ou verificação que dela dependa. Um booleano Python não prova isolamento do sistema.
 
-`waves` accepts `tasks` (id/dependencies/closed task contract) and `max_parallel`.
-Independent tasks can share a wave; declared overlapping write ownership cannot,
-including case aliases. Missing dependencies and cycles fail. Actual permissions
-and meaningful checks remain necessary before execution.
+Planos de auditoria e exploração descrevem leituras. Construção e correção propõem trabalho sem atribuir escopo nem autorizar execução. O coordenador pode ajustar o orçamento dentro do pedido, mantendo verificações obrigatórias e lacunas visíveis.
 
-`metrics` accepts only a numeric ledger of task labels, obligation IDs, elapsed
-time, calls, rework, acceptance, optional tokens and cost with an explicit kind
-(`unknown`, `estimate`, `billed`) and currency. Multiple currencies/kinds are not
-summed together; missing cost/usage stays unknown. An obligation counts accepted
-only when every contributing task is accepted. No prompt, raw model output,
-account identifier or credential is retained. Metrics are local supervisor
-observations, not provider invoices or an authenticated performance benchmark.
+<a id="client-observations-m09"></a>
 
-Python API names and closed schemas are exercised by `test_native_handoff.py`
-and `test_coordination_improvements.py`. The installer copies the modules as
-runtime resources; using an adapter does not change global configuration.
+## M09 · O cliente oferece o que o plano exige?
+
+1. Observe a sessão atual. `guardian_capabilities.runtime_context` associa cliente, versão, sistema, perfis nativos, hashes observados, IDs de ferramentas e resumo da configuração efetiva. Arquivos instalados não bastam.
+
+2. Registre as capacidades com `bind_observation`. A validade padrão é uma hora e o máximo é um dia. Atualize após qualquer mudança de hash, até de apresentação. Uma mudança visual por si só preserva identidade e permissões.
+
+3. Na CLI, use `--context CONTEXT.json --observations FEATURES.json`. Para conferir o registro salvo, acrescente `--check-bound` e, conforme necessário, `--require-role`, `--require-tool` e `--require-feature`. Guarde a saída apenas em pasta local revisada. `--probe` sozinho lê a versão da CLI, sem chamar modelo nem consultar credenciais.
+
+4. `require_runtime_dependencies` recusa contexto diferente, registros vencidos ou futuros, papéis e ferramentas ausentes e recursos obrigatórios desconhecidos. Relatórios antigos só de versão servem para diagnóstico.
+
+Antes de delegar um plano estruturado, o coordenador usa `guardian_platform.py preflight --plan PLAN.json --observation BOUND.json --context CURRENT.json --tool-bindings BINDINGS.json`. O comando compara cada tarefa e contrato profissional com o catálogo e a observação atual. Associe cada capacidade abstrata a uma lista de IDs reais.
+
+**Exemplo:** poder abrir um terminal não comprova isolamento de arquivos ou rede. Confira restrições como recursos no ponto de execução. Se o recurso estiver `unsupported` ou `unknown`, bloqueie a tarefa dependente. Faça o mesmo com perfil ausente ou desatualizado, delegação desconhecida ou ferramenta ausente. Avalie as demais separadamente.
+
+Os perfis herdam permissões do responsável. Confirme reduções de permissão no cliente real antes de usar opções TOML. O teste de dependências não autoriza execução nem garante isolamento ou correção. Veja a [documentação de subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents), consultada em 2 de novembro de 2026.
+
+<a id="small-teams-and-useful-metrics-m10"></a>
+
+## M10 · Quem precisa participar e o que medir?
+
+**Equipe.** `python tools/guardian_coordination.py team --input TEAM.json` recebe apenas `obligations`, `candidates`, `mandatory_roles` e `max_agents`. Para cada candidato, informe `id`, `covers` e `available` booleano observado. A heurística elimina redundâncias, preserva revisões obrigatórias, aponta lacunas e rejeita excesso de orçamento. Confira a seleção. A menor equipe possível nem sempre é a adequada.
+
+**Etapas paralelas.** `waves` recebe `tasks` (ID, dependências e contrato fechado) e `max_parallel`. Tarefas independentes podem avançar juntas. Escritas sobrepostas, inclusive caminhos equivalentes por capitalização, precisam de etapas separadas. Ciclos e dependências ausentes dão erro. Confira permissões e testes antes de executar.
+
+**Medições.** `metrics` aceita um registro numérico com rótulos de tarefas, IDs de obrigações, tempo, chamadas, retrabalho, aceite e, opcionalmente, tokens e custo com tipo (`unknown`, `estimate` ou `billed`) e moeda. Separe moedas e tipos. Dados ausentes ficam desconhecidos. Só conte uma obrigação aceita após o aceite de todas as tarefas que contribuíram.
+
+Essas observações locais não equivalem a faturas ou avaliações autenticadas. Exclua pedidos, respostas brutas, identificadores de conta e credenciais. Confira APIs e esquemas em `test_native_handoff.py` e `test_coordination_improvements.py`.

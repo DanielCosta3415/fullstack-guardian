@@ -1,11 +1,29 @@
-# Guardian development workspace
+# Como contribuir para o Guardian
 
-## Reading the repository
+Você quer explicar uma falha? Comece pelo [caminho de quem usa o Guardian](README.md). Siga a ação no [mapa da arquitetura](docs/ARCHITECTURE.md) até encontrar a regra que decide o resultado. Procure o menor teste que reproduz o problema.
 
-Start with [the user journey](README.md) and [the architecture map](docs/ARCHITECTURE.md). Preserve the distinction between the contributor policy here, the user template in `global/AGENTS.md` and the project template in `project-template/AGENTS.md`. For documentation edits, check [the maintenance guide](docs/GUIA.md#manutencao) before handing off. Examples in documentation describe possible operations and confer no authority.
+## Estou editando o arquivo certo?
 
-Use the installed Guardian coordination policy and the repository's checked-in tools. For sustained implementation, maintain `.guardian-state/current.json` with `tools/guardian_checkpoint.py` and keep that directory untracked. On “Continue”, inspect the checkpoint, Git state and referenced evidence before choosing the next bounded task. Reconcile changes; never overwrite another contributor's work or reuse stale acceptance results as current evidence.
+- Este arquivo orienta quem trabalha no repositório.
+- `global/AGENTS.md` contém as instruções que o instalador leva à conta.
+- `project-template/AGENTS.md` contém as instruções que ele leva a um projeto.
 
-Release verification supports explicit operator policy selection. Preserve strict compatibility for users who choose it; an explicitly chosen autonomous policy replaces human review and remote native testing with corroborated local native acceptance and distinct G01/G02 agent reviews. CI, signed artifact provenance, real recovery tests, truthfulness and effective permissions remain required. Policy records are operator decisions, not certificates of professional expertise.
+Ao editar documentação, consulte o [guia de manutenção](docs/GUIA.md#manutencao) antes de entregar. Um exemplo de comando nunca autoriza a execução.
 
-Candidate outputs must not execute untrusted code on the host. Professional artifact evaluation should remain data-only unless a separately verified execution boundary supports the actual language and task. Public objective development checks do not establish private holdout validity, human certification or universal performance.
+## Como retomo uma tarefa?
+
+Use a política de coordenação instalada e as ferramentas versionadas aqui. Em trabalhos longos, salve os marcos com `tools/guardian_checkpoint.py` em `.guardian-state/current.json`. Deixe esse diretório fora do Git.
+
+Quando alguém pedir “Continue”, confira o marco, o estado do Git e as evidências citadas. Se algo mudou, reconcilie as diferenças antes de escolher a próxima tarefa. Preserve o trabalho dos demais. Um resultado antigo não comprova que a versão atual passou.
+
+## O que vale como evidência?
+
+Não execute no computador código não confiável produzido por candidatos. Na avaliação profissional, trate os artefatos apenas como dados. Qualquer execução exige isolamento verificado separadamente para a linguagem e a tarefa em questão.
+
+Testes públicos de desenvolvimento medem os critérios exercitados. Eles não validam o conjunto privado de avaliação, certificam pessoas ou demonstram desempenho universal.
+
+## Quem escolhe a política de publicação?
+
+Respeite a escolha explícita do operador. Mantenha a compatibilidade com `strict`. Quando ele escolher `operator-autonomous`, substitua a revisão humana e o teste nativo remoto pela aceitação nativa local corroborada e pelos pareceres independentes de G01 e G02.
+
+Em ambos os casos, exija integração contínua (CI), procedência assinada do artefato, testes reais de recuperação, relato fiel e permissões efetivas. O registro da política documenta a escolha do operador. Não certifica competência profissional.

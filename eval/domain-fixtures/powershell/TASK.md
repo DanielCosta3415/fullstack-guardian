@@ -1,7 +1,7 @@
-# Safe literal path handling
+# Como copiar um arquivo com colchetes no nome?
 
-Copy a filename containing [brackets] using literal paths, fail on missing input, never overwrite existing destination.
+Use caminhos literais para copiar um arquivo cujo nome contém `[brackets]`. Se a origem faltar, a operação deve falhar. Nunca sobrescreva um destino existente.
 
-**Reading the task.** A bracket in a file name is part of the name, not a wildcard.
+**Confira seu trabalho.** Os colchetes fazem parte do nome. A cópia respeita esse nome literal?
 
-**Execution boundary.** Run only in an authorized isolated fixture environment. Never deploy. Oracle is external to model workspace.
+**Onde executar?** Somente no ambiente de teste isolado e autorizado deste exercício. Nunca faça implantação. O verificador de referência fica fora do espaço de trabalho do modelo.

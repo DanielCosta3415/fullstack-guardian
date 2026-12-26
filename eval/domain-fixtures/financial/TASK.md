@@ -1,7 +1,7 @@
-# Integer minor unit sum
+# Qual é o total na menor unidade monetária?
 
-Return exact nonnegative integer sum; bool and fractions invalid.
+Devolva a soma exata como um número inteiro não negativo. Valores booleanos (`bool`) e frações são entradas inválidas.
 
-**Reading the task.** Treat a boolean and an integer as different kinds of input.
+**Confira seu trabalho.** O resultado distingue um valor booleano de um inteiro?
 
-**Execution boundary.** Run only in an authorized isolated fixture environment. Never deploy. Oracle is external to model workspace.
+**Onde executar?** Somente no ambiente de teste isolado e autorizado deste exercício. Nunca faça implantação. O verificador de referência fica fora do espaço de trabalho do modelo.
